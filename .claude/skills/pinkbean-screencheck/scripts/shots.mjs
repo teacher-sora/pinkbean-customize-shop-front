@@ -5,7 +5,7 @@
 // Supabase 의 익명 로그인은 **막는다** — 사이트를 열 때마다 계정이 하나씩 생겨 DB 에 남는다(CLAUDE.md '시험 데이터').
 // 등록 · 좋아요 · 댓글처럼 세션이 있어야 하는 화면을 찍을 때만 --auth 로 푼다(끝나면 scripts/clean-test-data.mjs 로 지운다).
 
-import { chromium, devices } from 'playwright'
+import { devices, launch } from './browser.mjs'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -28,7 +28,7 @@ const MODES = [
 ]
 
 mkdirSync(outDir, { recursive: true })
-const browser = await chromium.launch()
+const browser = await launch()
 
 for (const m of MODES) {
   if (only.length && !only.includes(m.name)) continue
