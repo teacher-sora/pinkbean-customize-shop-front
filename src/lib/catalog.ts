@@ -145,6 +145,10 @@ export const PV_EXPRS: Opt[] = [
   { v: 'default', l: '기본' },
   ...[...EXPRS_NAMED].sort((a, b) => a.l.localeCompare(b.l, 'ko')),
 ]
+// 목록에 없는 표정(목록에서 뺀 옛 키 'pers' 등이 옛 공유 코드 · 프리셋에 남아 있다)은 'default' 로 읽는다.
+// 그림은 어차피 기본 표정인데, 값이 남아 있으면 표정 칸이 '표정' 대신 첫 항목 이름 '기본'을 보여 준다.
+const EXPR_SET = new Set(PV_EXPRS.map((o) => o.v))
+export const knownExpr = (v: string): string => (EXPR_SET.has(v) ? v : 'default')
 
 // 표정 → 그 표정을 고정하는 얼굴장식 아이템 id(01012877~01012901 25종).
 // 연출 설정에서 표정을 **아이콘으로 고르기** 위한 것이다 — 아이템 그림은 투명이지만(shopData 의 표정 얼굴장식 주석)
