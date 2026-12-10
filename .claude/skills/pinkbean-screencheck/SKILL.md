@@ -47,6 +47,30 @@ node .claude/skills/pinkbean-screencheck/scripts/shots.mjs http://localhost:3100
 - `--tab` 은 `plaza`·`ai`·`look`·`notice` 또는 탭에 적힌 글자, `--click` 은 찍기 전에 누를 버튼(aria-label 또는 글자) — 팝오버·시트를 **연 모습**을 찍을 때.
 - `--out=<폴더>` 로 저장할 곳을 정한다(없으면 임시 폴더의 `pb-shots`). 결과는 `pc.png`·`half.png`·`tablet.png`·`mobile.png`. **찍은 뒤 Read 로 직접 본다.**
 
+- 크로미움 판이 안 맞아 `Executable doesn't exist` 가 나면(이 PC 에는 다른 playwright 가 깐 판이 있다) 스크립트가 공용 실행기(`scripts/browser.mjs`)로 깔린 판을 찾아 쓴다. 직접 playwright 를 쓰는 스크립트도 `import { launch, devices } from '<이 폴더>/scripts/browser.mjs'` 로 띄운다.
+
+## 망 요청 · 캐시 재기
+
+`scripts/net.mjs` — 같은 주소를 망으로 두 번 이상 받은 것, 종류별 요청 수 · 바이트, 콘솔 오류, 원하면 한 주소 무리의 시간 순서. 읽기만 하므로 운영에도 쓴다. front 폴더에서:
+
+```
+node .claude/skills/pinkbean-screencheck/scripts/net.mjs                                   # dev 첫 화면, 모바일 + PC
+node .claude/skills/pinkbean-screencheck/scripts/net.mjs https://pinkbean-customize.com --path=lookbook/01007122
+node .claude/skills/pinkbean-screencheck/scripts/net.mjs --only=pc --tabs=프리셋,광장,코디 --wait=10000
+node .claude/skills/pinkbean-screencheck/scripts/net.mjs --only=mobile --watch=api.plaza --wait=22000
+```
+
+- **HTTP 캐시를 켠 채로 잰다.** playwright 의 `page.route` 는 요청을 가로채는 순간 HTTP 캐시를 꺼서, 캐시에서 읽을 것까지 망으로 '다시 받는' 것처럼 나온다(그 결과로 낭비라고 잘못 보고한 적이 있다). 캐시 · 중복을 잴 때는 `page.route` 를 쓰지 않고, 익명 로그인 막기도 CDP 로 한다:
+  ```js
+  const c = await ctx.newCDPSession(page); await c.send('Network.enable')
+  await c.send('Network.setBlockedURLs', { urls: ['*supabase.co/auth/*'] })
+  ```
+- DevTools 에 같은 주소가 또 찍혀도 `(disk cache)` · `(memory cache)` 면 받은 바이트 0 이다. 메모리 LRU(그림 500, meta 160)에서 밀려난 것을 디스크에서 다시 꺼내는 것이라 낭비가 아니다.
+- 중복 뒤에 `뒤 확인`(요청 종류 `Other`, 응답 없음)이 붙은 것은 `stale-while-revalidate` 의 뒤 확인이다 — 캐시로 바로 그리고 브라우저가 뒤에서 새 판을 한 번 묻는다. meta 는 `max-age=60` 이라 1분 넘게 지나 다시 부르면 정한 대로 생긴다.
+- 진짜 중복은 출처(호출 스택 첫 함수)와 시각으로 가른다: 같은 순간에 출처가 둘이면 로더가 둘이다(하나로 합친다 — 명찰 목록을 두 곳이 따로 받았다). 같은 출처가 잇달아 부르면 받는 중 요청을 함께 쓰지 않는 것이다(`data.loadMeta` 의 `metaInflight` 처럼).
+- 사이트 안의 시간 순서(맥박 · 좋아요 수 주기, 미리 받기와 탭 진입이 겹치는지)는 `--watch` 로 본다.
+- Git Bash 에서 `/` 로 시작하는 인자(`--watch=/api/plaza/`, `/lookbook/…`)는 윈도 경로로 바뀌어 들어간다. 앞의 `/` 를 빼거나 `MSYS_NO_PATHCONV=1` 을 앞에 붙인다.
+
 ## 무엇으로 볼 것인가
 
 | 하려는 것 | 쓸 것 |
@@ -54,7 +78,9 @@ node .claude/skills/pinkbean-screencheck/scripts/shots.mjs http://localhost:3100
 | 폭별로 어긋난 데 없나 훑기 | **이 스크립트**(네 폭 한 번에) |
 | **태블릿(터치)** | **이 스크립트만.** 폭만 줄이면 태블릿이 아니라 절반 모드가 나온다(터치여야 태블릿이다) |
 | 눌러 보며 동작 확인(창 열기·값 적용·되돌아오기) | playwright MCP |
-| **수치 재기**(요소 좌표·남는 폭·전환 도중의 값·캔버스 픽셀) | playwright MCP — `getBoundingClientRect`·`getComputedStyle` 을 직접 읽는다 |
+| **수치 재기**(요소 좌표·남는 폭·전환 도중의 값·캔버스 픽셀) | playwright MCP — `getBoundingClientRect`·`getComputedStyle` 을 직접 읽는다. 같은 재기를 여러 폭 · 상태로 되풀이하면 임시 폴더에 작은 스크립트(`browser.mjs` 의 `launch`)를 써서 돌린다 |
+| 망 요청 · 캐시 · 중복 받기 | `scripts/net.mjs`(위) |
+| 브라우저 저장소에 든 것을 꾸며 띄우기(아이디 목록 등) | `page.addInitScript(() => localStorage.setItem(…))` — 서버에 만들지 않는다. 서버로 가는 요청(`/api/move` 등)은 `page.route` 로 막는다 |
 | 어느 CSS 파일·클래스에서 온 값인지 | `/viewer`(아래) |
 
 보고에 쓸 숫자는 재서 적고, "다른 폭에서 안 깨졌나"는 스크립트로 확인한다. 한쪽만 쓰면 태블릿이나 실측 가운데 하나가 빠진다.

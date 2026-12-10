@@ -11,12 +11,12 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { assemble, getFrameLayers, type AssembleInput } from '@/lib/core/assemble'
+import { assemble, getFrameLayers, type AssembleInput, type ViewOpts } from '@/lib/core/assemble'
 import { loadMeta, type ItemMeta, type ListItem, type Vec } from '@/lib/core/data'
 import { applyHsb, loadDyeImage, buildOverrides, skinHsb as skinHsbFor, type HsbParams } from '@/lib/core/dye'
 import { loadImage, renderCharacter } from '@/lib/core/render'
 import { clampDye } from '@/lib/color'
-import { DEFAULT_TONE, skinDyeFamily, THUMB_VIEW } from '@/lib/shopData'
+import { DEFAULT_TONE, fixedExpr, skinDyeFamily, THUMB_VIEW } from '@/lib/shopData'
 import { useShop } from '../ShopContext'
 
 const PAD = 8                 // 얼굴 bbox 여백(월드 px)
@@ -39,6 +39,7 @@ type Parts = {
   items: AssembleInput[]; eyeIdx: number; slot: string; itemMeta: ItemMeta
   dotNames: string[]; dotSizes: Record<string, { w: number; h: number }>; baseXY: Record<string, Vec>
   faceBox: Box
+  view: ViewOpts // 서기 첫 프레임 + 미리보기와 같은 표정(표정 고정 아이템 > 연출 설정 표정). 염색 덧칠도 이 뷰의 프레임에 건다
   // 전체 염색 재현용: 착용 아이템 메타(헤어/성형/눈장식 등) + 피부(컬러라인) 염색 대상 body/head + 톤 이름.
   dyeMetas: ItemMeta[]; bodyMeta: ItemMeta; headMeta: ItemMeta; toneName?: string
 }
@@ -105,14 +106,16 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
     ;(async () => {
       const te = idx.base.tones.find((t) => t.tone === s.shownTone) || idx.base.tones.find((t) => t.tone === DEFAULT_TONE) || idx.base.tones[0]
       const eqEntries = Object.entries(s.equipped).filter(([sl, it]) => it && !s.hidden[sl] && sl !== 'riding') as [string, ListItem][]
+      // 표정은 미리보기(PreviewModel)와 같은 규칙 — 보이는 착용품의 표정 고정 아이템이 먼저, 없으면 연출 설정 표정.
+      const view: ViewOpts = { ...THUMB_VIEW, expression: fixedExpr(eqEntries.map(([, it]) => it), s.pv.expr) }
       const [body, head, ...eqMetas] = await Promise.all([
         loadMeta(te.body), loadMeta(te.head),
         ...eqEntries.map(([, it]) => loadMeta(it.id).catch(() => null)),
       ])
       if (!alive) return
       const items: AssembleInput[] = [
-        { itemId: body.id, slot: 'body', vslot: null, layers: getFrameLayers(body, THUMB_VIEW) },
-        { itemId: head.id, slot: 'head', vslot: null, layers: getFrameLayers(head, THUMB_VIEW) },
+        { itemId: body.id, slot: 'body', vslot: null, layers: getFrameLayers(body, view) },
+        { itemId: head.id, slot: 'head', vslot: null, layers: getFrameLayers(head, view) },
       ]
       let eyeIdx = -1
       let itemMeta: ItemMeta | null = null
@@ -120,7 +123,7 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
       eqEntries.forEach(([sl, it], k) => {
         const m = eqMetas[k]; if (!m) return
         if (it.id === item.id) { eyeIdx = items.length; itemMeta = m }
-        items.push({ itemId: m.id, slot: sl, vslot: m.vslot ?? null, layers: getFrameLayers(m, THUMB_VIEW), invisibleFace: m.invisibleFace, name: m.name })
+        items.push({ itemId: m.id, slot: sl, vslot: m.vslot ?? null, layers: getFrameLayers(m, view), invisibleFace: m.invisibleFace, name: m.name })
         dyeMetas.push(m)
       })
       if (eyeIdx < 0) { // 편집 아이템이 착용 목록에 없으면(카드에서 바로 연 경우) 직접 추가
@@ -128,7 +131,7 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
         // 같은 슬롯의 다른 착용품은 빼고 이 아이템으로 대체해 보여준다.
         for (let i = items.length - 1; i >= 2; i--) if (items[i].slot === m.slot) { items.splice(i, 1); const di = dyeMetas.findIndex((d) => d.slot === m.slot); if (di >= 0) dyeMetas.splice(di, 1) }
         eyeIdx = items.length; itemMeta = m
-        items.push({ itemId: m.id, slot: m.slot, vslot: m.vslot ?? null, layers: getFrameLayers(m, THUMB_VIEW), invisibleFace: m.invisibleFace, name: m.name })
+        items.push({ itemId: m.id, slot: m.slot, vslot: m.vslot ?? null, layers: getFrameLayers(m, view), invisibleFace: m.invisibleFace, name: m.name })
         dyeMetas.push(m)
       }
       const itemLayers = items[eyeIdx].layers
@@ -158,14 +161,14 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
         if (p) baseXY[nm] = { x: p.x, y: p.y } // 오프셋 0 으로 배치한 값 = 기본좌표
         if (l) dotSizes[nm] = sizeByPng[l.png] || { w: 0, h: 0 }
       }
-      setParts({ items, eyeIdx, slot: item.slot, itemMeta: itemMeta!, dotNames, dotSizes, baseXY, faceBox, dyeMetas, bodyMeta: body, headMeta: head, toneName: te.name })
+      setParts({ items, eyeIdx, slot: item.slot, itemMeta: itemMeta!, dotNames, dotSizes, baseXY, faceBox, view, dyeMetas, bodyMeta: body, headMeta: head, toneName: te.name })
       setLocal({ ...(s.dotPos[item.id] || {}) })
       const curHsb = s.dyeHsb[item.slot] ?? { h: 0, s: 0, b: 0, t: 0 }
       setHsb(curHsb); setRaw({ h: String(curHsb.h), s: String(curHsb.s), b: String(curHsb.b) })
       setTool(0); setZoom(1); setFocus({ x: faceBox.cx, y: faceBox.cy })
     })().catch(() => {})
     return () => { alive = false }
-  }, [item?.id, s.index, s.shownTone])
+  }, [item?.id, s.index, s.shownTone, s.pv.expr])
 
   // 염색 오버라이드 — 두 갈래로 분리해 "눈장식 염색 슬라이더 드래그"가 헤어/성형까지 매 틱 리컬러하지 않게 한다.
   //  baseOv: 편집 슬롯을 제외한 착용 아이템(헤어/성형 등) + 피부(컬러라인) — 커밋된 염색 기준.
@@ -181,11 +184,11 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
     const skinDye = !!skinHsb && (skinHsb.h !== 0 || skinHsb.s !== 0 || skinHsb.b !== 0) && skinFam != null
     ;(async () => {
       try {
-        const ov = await buildOverrides(others, { palette: s.renderPalette, hsb: s.renderHsb }, THUMB_VIEW)
+        const ov = await buildOverrides(others, { palette: s.renderPalette, hsb: s.renderHsb }, parts.view)
         if (skinDye) { // body+head 프레임 png 를 HSB 로 리컬러(피부는 무채색이라 라인만 변한다)
           const pngs: string[] = []; const seen = new Set<string>()
           for (const meta of [parts.bodyMeta, parts.headMeta]) {
-            for (const l of getFrameLayers(meta, THUMB_VIEW)) { if (!seen.has(l.png)) { seen.add(l.png); pngs.push(l.png) } }
+            for (const l of getFrameLayers(meta, parts.view)) { if (!seen.has(l.png)) { seen.add(l.png); pngs.push(l.png) } }
           }
           const loaded = await Promise.all(pngs.map((p) => loadDyeImage(p).then((img) => [p, img] as const).catch(() => null)))
           for (const e of loaded) { if (e) { try { ov.set(e[0], applyHsb(e[1], skinHsbFor(skinHsb!, skinFam!), e[0])) } catch { /* noop */ } } }
@@ -201,7 +204,7 @@ export function useDotEditor(item: ListItem | null, box: { w: number; h: number 
     if (off || (hsb.h === 0 && hsb.s === 0 && hsb.b === 0)) { setEyeOv(new Map()); return } // 무염색·비활성화면 오버라이드 불필요
     let alive = true
     ;(async () => {
-      try { const ov = await buildOverrides([parts.itemMeta], { palette: {}, hsb: { [parts.slot]: hsb } }, THUMB_VIEW); if (alive) setEyeOv(ov) }
+      try { const ov = await buildOverrides([parts.itemMeta], { palette: {}, hsb: { [parts.slot]: hsb } }, parts.view); if (alive) setEyeOv(ov) }
       catch { /* noop */ }
     })()
     return () => { alive = false }

@@ -14,7 +14,7 @@ import { LOOKBOOK_PATH, TAB_PATH, TAB_TITLE, lookbookIdOf, tabOfPath } from '@/l
 import { rankSort, nameMatcher, labelQuery } from '@/lib/nameSearch'
 import { groupSets } from '@/lib/setOrder'
 import { EGG_ITEMS, isEgg, isEggItem } from '@/lib/easterEgg'
-import { CATS, MIX_PALETTE, PV_WEAPONS, type Cat, type Preset, type Pv } from '@/lib/catalog'
+import { CATS, MIX_PALETTE, PV_WEAPONS, knownExpr, type Cat, type Preset, type Pv } from '@/lib/catalog'
 import { currentBp, isNarrow, useBreakpoint, useMinWidth, type Breakpoint } from '@/lib/useBreakpoint'
 import { loadAnima, loadEffectIndex, loadIndex, loadMeta, loadNewItems, loadReleased, loadSlot, stagedUrl, type Index, type ListItem, type Vec } from '@/lib/core/data'
 import type { ChatUi } from '@/lib/core/chatUi'
@@ -90,7 +90,10 @@ export type Snapshot = { equipped: Record<string, string>; tone: number; dyePale
 // 담겨 있지 않은 칸은 기본값이다 — 공유 코드는 기본값과 같은 칸을 아예 빼고 싣고(shareCode.minPv), 오래된 광장 글엔
 // 보기 설정이 없다. 빠진 칸을 '보던 화면의 값'으로 두면 3배로 보던 중에 가져온 코디가 3배로 저장돼
 // 프리셋마다 크기가 제멋대로가 된다.
-const withTakenView = (s: Snapshot): Snapshot => ({ ...s, pv: { ...PV_SNAP_DEFAULT, ...Object.fromEntries(Object.entries(s.pv || {}).filter(([, v]) => v !== undefined)) } as PvSnap })
+const withTakenView = (s: Snapshot): Snapshot => {
+  const pv = { ...PV_SNAP_DEFAULT, ...Object.fromEntries(Object.entries(s.pv || {}).filter(([, v]) => v !== undefined)) } as PvSnap
+  return { ...s, pv: { ...pv, expr: knownExpr(pv.expr ?? 'default') } }
+}
 
 // 단일 서피스(시트·다이얼로그): 연출 설정 · 북마크 · 염색 · 점 위치가 모두 이 하나를 쓴다.
 // part = 부위 염색(착용 부위 고르기 → 같은 다이얼로그 안에서 염색/점 위치로 슬라이드), vs = 북마크 코디 비교(PC).
@@ -656,7 +659,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setCmpSets(sets); setCmpBack(back) // 프리셋 저장소의 sel 은 비교 중에도 주인 프리셋이다(writePresetStore)
       // 연출설정 복원: 저장된 전역 pv 가 있으면 그대로(전체) 복원, 없으면(첫 로드/구유저) 선택 프리셋의 pv 서브셋으로.
       const savedPv = loadPv()
-      if (savedPv) setPvState((prev) => ({ ...prev, ...savedPv }))
+      if (savedPv) setPvState((prev) => ({ ...prev, ...savedPv, ...(savedPv.expr != null ? { expr: knownExpr(savedPv.expr) } : {}) }))
       else applyPvSnap(snap.pv)
       // 되돌리기 기록은 새로고침하면 비운다(사용자 지시) — 이 화면에서 한 일만 되돌린다. 쌓는 것은 쉰 개까지다.
       dropUiHistory()
@@ -1968,7 +1971,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     const s = v ?? PV_LOOK_DEFAULT
     return { ...prev,
       form: s.form, ear: s.ear, weapon: s.weapon, wEffect: s.wEffect, cEffect: s.cEffect, capEffect: s.capEffect ?? true, mlFx: s.mlFx ?? true, floatFx: s.floatFx ?? true, baseTag: s.baseTag ?? false,
-      gaze: v?.gaze ?? prev.gaze, action: v?.action ?? prev.action, frame: v?.frame ?? (v?.action != null ? -1 : prev.frame), expr: v?.expr ?? prev.expr, zoom: v?.zoom ?? prev.zoom }
+      gaze: v?.gaze ?? prev.gaze, action: v?.action ?? prev.action, frame: v?.frame ?? (v?.action != null ? -1 : prev.frame), expr: v?.expr != null ? knownExpr(v.expr) : prev.expr, zoom: v?.zoom ?? prev.zoom }
   }
   const applyPvSnap = (v?: PvSnap) => setPvState((prev) => pvFromSnap(prev, v))
   // 슬롯 리스트를 로드+폴드해서 반환(캐시). 스냅샷의 아이템 id 를 실제 ListItem 으로 해석하기 위해 필요.
