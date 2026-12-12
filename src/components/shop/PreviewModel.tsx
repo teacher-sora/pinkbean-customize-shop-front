@@ -437,6 +437,8 @@ export default function PreviewModel({ src, cmp }: { src?: PreviewSource; cmp?: 
     const dyeBackOk = pv.gaze !== 'back' || !!dyeRidingIt?.ridingBackSit
     const dyeSeated = chairSeat(equipped, hidden) || (!!dyeRidingIt && !hidden['riding'] && dyeBackOk && dyeSeatedSet.has(pv.action))
     const dyeV = dyeSeated ? { ...V, action: 'sit' } : V
+    // 탈것은 앉아도 자기 액션으로 그린다(위 spec 의 jagV — 엎드리기만 'prone') → 그 프레임을 칠한다
+    const rideV = V.action === 'proneStab' ? { ...V, action: 'prone' } : V
     // 이 액션에 뒷모습 프레임이 섞여 있으면(두손/한손 스윙 마무리) 그 프레임의 '뒷' 스프라이트도 칠한다.
     const dyeBack = !!bodyMeta && hasBackFrame(bodyMeta, dyeV)
     // ⚠️ 1단계는 반드시 allFrames=false — 보이는 프레임만 칠해 즉시 반영한다(기존과 동일한 비용/체감속도).
@@ -448,7 +450,7 @@ export default function PreviewModel({ src, cmp }: { src?: PreviewSource; cmp?: 
     const shownAt = clk.running ? clk.elapsed + (performance.now() - clk.since) : clk.elapsed
     const shownFi = spec && spec.frozen >= 0 ? spec.frozen : spec?.animated ? Math.min((spec.pingpong ? frameAtElapsedAlt : frameAtElapsed)(spec.delays, shownAt), spec.frames.length - 1) : 0
     const shownFrame = spec?.frames[spec.frozen >= 0 ? 0 : shownFi]
-    const ov = await buildOverrides(dyeable, { palette: dyePalette, hsb: dyeHsb }, dyeV, shownFi || false, dyeBack).catch(() => new Map<string, HTMLCanvasElement>())
+    const ov = await buildOverrides(dyeable, { palette: dyePalette, hsb: dyeHsb }, dyeV, shownFi || false, dyeBack, rideV).catch(() => new Map<string, HTMLCanvasElement>())
     // 이펙트/피부 프레임 염색을 override(ov)에 추가. allFrames=false 면 프레임0만, true 면 전 프레임.
     // ⚠️ 프레임 png 는 반드시 "병렬 로드"(Promise.all)로 받는다 — 순차 fetch(프레임마다 await)면 큰 이펙트(망토)
     //    처럼 프레임이 많을 때 fetch 가 줄줄이 늘어져 매우 느리고 점멸한다. 병렬로 한 번에 받아 즉시 리컬러.
@@ -517,7 +519,7 @@ export default function PreviewModel({ src, cmp }: { src?: PreviewSource; cmp?: 
         if (stale()) return
         // 아이템(착용 장비)의 나머지 프레임을 여기서 이어 칠한다 — 이게 없으면 액션 애니메이션 2번째 프레임부터
         // override 가 없어 염색이 풀린 원본색으로 보였다(이펙트/피부는 dyeExtras 가 이미 전 프레임을 칠하고 있었다).
-        const full = await buildOverrides(dyeable, { palette: dyePalette, hsb: dyeHsb }, dyeV, true, dyeBack)
+        const full = await buildOverrides(dyeable, { palette: dyePalette, hsb: dyeHsb }, dyeV, true, dyeBack, rideV)
         if (stale()) return // 새 입력 — 다음 차례가 보이는 프레임부터 다시 칠한다
         for (const [k, v] of full) ov.set(k, v)
         await dyeExtras(true)

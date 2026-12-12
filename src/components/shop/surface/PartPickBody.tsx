@@ -2,7 +2,7 @@
 
 // 부위 염색 첫 화면 — 착용 중이고 염색할 수 있는 부위만 칩으로. 고르면 같은 다이얼로그 안에서
 // 염색(헤어·성형 = 발색표, 그 외 HSB) 또는 점 위치 패널로 가로 슬라이드(ShopContext.openPartItem).
-// 순서는 CATS(라이딩 제외). 피부는 "컬러라인" 커스텀 피부만, 그 외는 염색 가능 아이템(dyeMode≠none)·점 아이템만 — 눌러도
+// 순서는 CATS(라이딩은 메탈아머 외형만 — HSB). 피부는 "컬러라인" 커스텀 피부만, 그 외는 염색 가능 아이템(dyeMode≠none)·점 아이템만 — 눌러도
 // 염색할 수 없는 칩은 보여주지 않는다.
 
 import clsx from 'clsx'
@@ -21,7 +21,6 @@ export default function PartPickBody({ mobile }: { mobile: boolean }) {
   const dyedOf = useSlotDyed()
   const chips: { label: string; slot: string; item: ListItem }[] = []
   for (const c of CATS) {
-    if (c.id === 'riding') continue
     const slot = CAT_TO_SLOT[c.id]
     const item = c.id === 'skin' ? skinItem : s.equipped[slot] || null
     if (!item) continue

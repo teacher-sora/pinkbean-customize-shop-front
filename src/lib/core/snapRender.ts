@@ -118,7 +118,7 @@ export async function composeSnapshot(snap: Snapshot, index: Index, animaRaces: 
   const off = snap.dyeOff || {}
   const onlyOn = <T,>(r: Record<string, T> | undefined) => Object.fromEntries(Object.entries(r || {}).filter(([k]) => !off[k])) as Record<string, T>
   const snapPal = onlyOn(snap.dyePalette), snapHsb = onlyOn(snap.dyeHsb)
-  const overrides = await buildOverrides(shown.map((e) => e.meta), { palette: snapPal, hsb: snapHsb }, charTV, fi ?? false, backFrame)
+  const overrides = await buildOverrides(shown.map((e) => e.meta), { palette: snapPal, hsb: snapHsb }, charTV, fi ?? false, backFrame, rideTV)
   const skinHsb = snapHsb['skin']
   const skinFam = skinDyeFamily(te.name)
   if (skinHsb && (skinHsb.h || skinHsb.s || skinHsb.b) && skinFam != null) {
