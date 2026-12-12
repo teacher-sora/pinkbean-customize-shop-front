@@ -68,7 +68,13 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
               className={clsx('pb-ribbon', styles.pinMark, pinned && styles.pinMarkOn)} />}
         {/* 세트 띠지(list/SetPop) — PC 만, 즐겨찾기 바로 옆. 올리면 그 세트가 뜬다. 북마크 띠지가 나오면 한 칸 옆으로 비킨다 */}
         {!mobile && hasSet && <SetMark item={item} aside={pinned} />}
-        <div className={styles.thumb}>
+        {/* 그림 칸 위의 글자 · 칩(N기 · 콜라보 · 코디)을 우클릭해도 그림의 사이트 메뉴가 뜨게 그림(ItemThumb 의 맨 바깥)으로 넘긴다 */}
+        <div className={styles.thumb} onContextMenu={(e) => {
+          const t = e.currentTarget.firstElementChild
+          if (e.defaultPrevented || !t || t.contains(e.target as Node)) return
+          e.preventDefault()
+          t.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true, clientX: e.clientX, clientY: e.clientY }))
+        }}>
           <ItemThumb item={item} mode={mode} fraction={mobile ? CARD_FRACTION_M : undefined} fitW={mobile ? CARD_FIT_W_M : undefined} zoomStep={+s.listZoom - 1} chat={item.chatUi ? CHAT_CARD : undefined} gaze={s.pv.gaze} ctxItems={ctx.items} ctxKey={ctx.key} override={ctx.override} ctxEffs={ctx.effs} pvEff={s.pv}
             zmap={s.index?.zmap || []} smap={s.index?.smap || {}} skinHeadId={isSkinItem ? item.headId : undefined}
             ctxExpr={ctx.expr} faceMeta={ctx.faceMeta} dye={mode === 'mymodel' ? { palette: s.renderPalette, hsb: s.renderHsb } : undefined}
