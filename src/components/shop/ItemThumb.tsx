@@ -269,11 +269,11 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
         if (parts) self = androidInputs(parts, androidView(view, false))
       }
       if (!alive) return
-      // 후보 아이템 자신도 "내가 고른 색"으로 물들여 보여준다 — 단, 헤어·성형만(내 모델에서만 dye 전달됨).
-      //   이 둘은 전체 영역이 팔레트 변이(같은 색 인덱스)라 다른 헤어/성형에 그대로 적용해도 자연스럽다.
-      //   다른 부위는 부분 발색/HSB(아이템마다 다르게 발색)라 후보엔 적용하지 않는다(배경 override 로만 반영).
+      // 후보 아이템 자신도 그 부위에 내가 해 둔 염색으로 물들여 보여 준다(내 모델에서만 dye 가 온다 — 꺼 둔 염색은 빠진 값).
+      //   헤어 · 성형은 발색(베이스 · 믹스), 그 밖의 캐시 아이템은 그 부위의 HSB 를 그대로(사용자 지시 — 내 캐릭터 보기는 내 캐릭터의 설정을 따른다.
+      //   한벌옷을 염색해 뒀는데 후보 한벌옷이 기본 색이라 보기 불편했다). 염색할 수 없는 아이템(dyeMode none)은 그대로다
       let selfOvr: Map<string, HTMLCanvasElement> | null = null
-      if (dye && selfMeta && (item.slot === 'hair' || item.slot === 'face')) {
+      if (dye && selfMeta && selfMeta.dyeMode !== 'none' && (dye.palette[selfMeta.slot] || dye.hsb[selfMeta.slot])) {
         selfOvr = await buildOverrides([selfMeta], dye, view).catch(() => null)
         if (!alive) return
       }
