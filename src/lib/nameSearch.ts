@@ -164,8 +164,9 @@ export function nameMatcher(query: string): NameMatch | null {
   return Object.assign((name: string) => base(name) || alts.some((m) => m(name)), { rank: (name: string) => Math.min(rank(name), ...alts.map((m) => m.rank(name))) })
 }
 // 아이템 이름에 없는 부르는 이름 → 이름에 쓰인 글자(사용자 지시 — 오버워치 콜라보 D.Va 는 '디바' · '송하나' · '오버워치'로도 찾는다.
-// '오버워치'는 콜라보 IP 이름표로도 걸리지만, 표시가 없는 D.Va 메카(라이딩)까지 찾게 여기에도 둔다)
-const SEARCH_ALIAS: [string, string][] = [['송하나', 'D.Va'], ['디바', 'D.Va'], ['오버워치', 'D.Va']]
+// '오버워치'는 콜라보 IP 이름표로도 걸리지만, 표시가 없는 D.Va 메카(라이딩)까지 찾게 여기에도 둔다. '힐데'는 단절의 집행자 — 힐데의 세트다.
+// 원래 이름도 그대로 찾으므로 '위대한 힐데의 소울'은 이름으로, 나머지는 '단절의 집행자'로 걸린다(세트 이름도 같은 매처)
+const SEARCH_ALIAS: [string, string][] = [['송하나', 'D.Va'], ['디바', 'D.Va'], ['오버워치', 'D.Va'], ['힐데', '단절의집행자']]
 
 // 라벨 기수 검색(사용자 지시): '마라벨1기' · '마라벨 1' · '마스터라벨1' · 'akfkqpf1'(영문 자판) → 마라벨 1기, '스라벨161기' · '스페셜라벨161' → 스라벨 161기.
 // 라벨 이름은 앞부분만 쳐도 된다: '마 5' · '마라 5' · '마스5' → 마라벨 5기, '스 5' · '스라5' → 스라벨 5기.
