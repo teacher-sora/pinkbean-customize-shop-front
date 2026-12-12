@@ -40,7 +40,7 @@ import { warmItem, warmLook } from '@/lib/core/warm'
 import { loadLookPixels, pickBySprite } from '@/lib/lookMatch'
 import { enqueueThumb } from '@/lib/thumbQueue'
 import { confirmTwice } from '@/lib/confirmTwice'
-import { setStageBg, stageSelOf, useStageBg } from '@/lib/stageBg'
+import { DEFAULT_BG, setStageBg, stageSelOf, useStageBg } from '@/lib/stageBg'
 import { viewH, viewW } from '@/lib/viewport'
 import { RESTORE_ATTR, SEARCH_KEEP, type PresetOver, dropUiHistory, readUiPref, readUiSession, useIsoLayoutEffect, writeUiPref, writeUiSession } from '@/lib/uiState'
 
@@ -85,7 +85,7 @@ function rateSlotOf(text: string, equipped: Record<string, ListItem | null>): st
 }
 
 export type Snapshot = { equipped: Record<string, string>; tone: number; dyePalette: Record<string, PaletteParams>; dyeHsb: Record<string, HsbParams>; hidden: Record<string, boolean>; dotPos?: Record<string, DotOffsets>; dyeOff?: Record<string, boolean>; pv?: PvSnap; name?: string
-  bg?: string } // bg = 미리보기 배경(lib/stageBg 의 sel) — 프리셋마다 다르다(사용자 지시). 이 브라우저의 값이라 광장 · 공유에는 싣지 않는다. 없으면 피팅룸
+  bg?: string } // bg = 미리보기 배경(lib/stageBg 의 sel) — 프리셋마다 다르다(사용자 지시). 이 브라우저의 값이라 광장 · 공유에는 싣지 않는다. 없으면 피팅룸(배경이 담기기 전의 저장 프리셋), 빈 칸은 defaultSnapshot 의 홈 버섯 집
 // 공유·광장에서 받은 코디는 메타 정보(연출·시선·액션·표정·배율)를 **전부 그 코디의 값**으로 가져온다.
 // 담겨 있지 않은 칸은 기본값이다 — 공유 코드는 기본값과 같은 칸을 아예 빼고 싣고(shareCode.minPv), 오래된 광장 글엔
 // 보기 설정이 없다. 빠진 칸을 '보던 화면의 값'으로 두면 3배로 보던 중에 가져온 코디가 3배로 저장돼
@@ -162,6 +162,7 @@ const defaultSnapshot = (): Snapshot => ({
   tone: DEFAULT_TONE, dyePalette: {}, dyeHsb: {}, hidden: {}, dotPos: {},
   // 연출 설정도 프리셋마다 따로 각인된다 → 기본 프리셋은 '기본 연출'을 명시해 둔다(빈 값이면 카드마다 해석이 갈린다).
   pv: { form: PV_DEFAULT.form, ear: PV_DEFAULT.ear, weapon: PV_DEFAULT.weapon, wEffect: PV_DEFAULT.wEffect, cEffect: PV_DEFAULT.cEffect, capEffect: PV_DEFAULT.capEffect, mlFx: PV_DEFAULT.mlFx, floatFx: PV_DEFAULT.floatFx, baseTag: PV_DEFAULT.baseTag, zoom: PV_DEFAULT.zoom },
+  bg: DEFAULT_BG, // 꾸민 적 없는 프리셋 칸의 배경 = 홈 버섯 집(사용자 지시)
 })
 // 키 순서와 무관한 비교용 직렬화(프리셋이 기본값 그대로인지 판별 — "프리셋 n / 20" 카운트).
 const canon = (v: unknown): string => {
@@ -2011,7 +2012,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
     setDotPos({ ...(snap.dotPos || {}) })
     applyPvSnap(snap.pv)
-    setBgSel(stageSelOf(snap.bg)); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경(담기지 않은 오래된 프리셋 · 받은 코디는 피팅룸)
+    setBgSel(stageSelOf(snap.bg ?? 'room')); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경(배경이 담기지 않은 오래된 저장 프리셋은 보던 피팅룸 그대로 — 빈 칸은 defaultSnapshot 의 기본 배경)
     if (sel !== undefined) setSelectedPreset(sel)
     // 되돌리기/다시실행은 편집 중이던 아이템 선택(dyeTarget)을 유지(여전히 착용/스킨일 때) → 염색만 되돌아가고 선택은 유지.
     if (keepTarget) setDyeTarget((t) => (t && (t === 'skin' || eq[t]) ? t : null))
@@ -2034,7 +2035,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
       setDotPos({ ...(snap.dotPos || {}) })
       applyPvSnap(keep === 'all' ? withView(snap.pv, pv) : keep === 'zoom' && snap.pv ? { ...snap.pv, zoom: pv.zoom } : snap.pv)
-      setBgSel(stageSelOf(snap.bg)); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경
+      setBgSel(stageSelOf(snap.bg ?? 'room')); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경
       if (isCmpId(id) && cmpBack) setPresetData((d) => ({ ...d, [cmpBack]: snap })) // 고른 비교 칸 = 프리셋(자동 저장 주석)
       setDyeTarget(null); setSelectedPreset(id)
     }).catch(() => {})

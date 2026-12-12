@@ -1,4 +1,4 @@
-// 미리보기의 배경. 피팅룸(기본 — 배경 장면) · 흰색 · 검은색 · 직접 올린 그림 가운데 하나를 고른다.
+// 미리보기의 배경. 피팅룸(배경 장면) · 그림 배경(기본은 홈 버섯 집) · 흰색 · 검은색 · 직접 올린 그림 가운데 하나를 고른다.
 // 고른 것과 올린 그림은 이 브라우저에만 둔다(localStorage `pb_stage_bg_v1`). 서버에 보내지 않는다.
 //  · 올린 그림은 긴 변 1000px 로 줄여 JPEG 로 담는다 — localStorage 는 5MB 남짓이고 프리셋과 나눠 쓴다(원본을 그대로 담으면 한두 장에 찬다).
 //  · 여덟 장까지. 담지 못하면(용량) 없던 일로 하고 알린다.
@@ -29,9 +29,12 @@ let cashOn: Promise<boolean> | null = null
 export const cashBgsOn = () => (cashOn ??= fetch(CASH_BGS[0].src, { method: 'HEAD' }).then((r) => r.ok).catch(() => false))
 export const STAGE_BG_MAX = 8
 const KEY = 'pb_stage_bg_v1'
-const DEFAULT: StageBg = { sel: 'room', images: [] }
-// 없는 값(지운 그림 · 오래된 값)은 피팅룸
-const validSel = (sel: unknown, images: StageBgImage[]): string => typeof sel === 'string' && (['room', 'white', 'black', 'system'].includes(sel) || CASH_BGS.some((c) => c.id === sel) || images.some((i) => i.id === sel)) ? sel : 'room'
+// 기본 배경 = 홈 버섯 집(사용자 지시 — 처음 오는 사람 · 꾸민 적 없는 프리셋 칸 · 배경이 담기지 않은 광장 글). 이미 저장된 프리셋 가운데 배경 값이 없는
+// 오래된 것은 그동안 보던 피팅룸 그대로다(ShopContext 의 `snap.bg ?? 'room'` — 그 프리셋 카드도 같다)
+export const DEFAULT_BG = 'home-mush'
+const DEFAULT: StageBg = { sel: DEFAULT_BG, images: [] }
+// 없는 값(지운 그림 · 오래된 값)은 기본 배경
+const validSel = (sel: unknown, images: StageBgImage[]): string => typeof sel === 'string' && (['room', 'white', 'black', 'system'].includes(sel) || CASH_BGS.some((c) => c.id === sel) || images.some((i) => i.id === sel)) ? sel : DEFAULT_BG
 
 let state: StageBg | null = null
 const subs = new Set<() => void>()
@@ -61,11 +64,11 @@ export function useStageBg(): StageBg { return useSyncExternalStore(subscribe, r
 export function getStageBg(): StageBg { return read() }
 // 프리셋마다 배경이 다르다(ShopContext 가 프리셋을 고를 때 그 프리셋의 값으로 부른다 — Snapshot.bg)
 export function setStageBg(sel: string) { const s = read(), v = validSel(sel, s.images); if (s.sel !== v) write({ ...s, sel: v }) }
-// 카드(프리셋) 배경 그리기용 — 그 값이 아직 쓸 수 있는지(지운 그림이면 피팅룸)
+// 카드(프리셋) 배경 그리기용 — 그 값이 아직 쓸 수 있는지(지운 그림 · 값 없음이면 기본 배경)
 export const stageSelOf = (sel: string | undefined): string => validSel(sel, read().images)
 export function removeStageBg(id: string) {
   const s = read()
-  write({ sel: s.sel === id ? 'room' : s.sel, images: s.images.filter((i) => i.id !== id) })
+  write({ sel: s.sel === id ? DEFAULT_BG : s.sel, images: s.images.filter((i) => i.id !== id) })
 }
 
 function shrink(file: File): Promise<string> {
