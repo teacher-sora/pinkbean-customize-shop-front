@@ -46,7 +46,7 @@ export const SHOT_PAD = 4 // 그림 상자 둘레 여백(게임 픽셀)
 // place 를 주면 그 판(상자 · 기준점, 게임 1배)에 그린다 — 배경이 있는 움짤이 미리보기 캔버스와 같은 판에 그려 미리보기 칸에 그대로 얹는다.
 // 판 안에서 캐릭터가 딛는 자리(발 — 미리보기의 stageFloor 와 같은 점: 판 가로 가운데, 기준점 아래 21칸). 부유해도 바닥은 그대로다.
 export const shotFoot = (shot: ModelShot): { x: number; y: number } => { const pl = shotPlace(shot); return { x: pl.box.w / 2, y: pl.anchor.y + 21 } }
-const shotPlace = (shot: ModelShot) => computeModelPlacement({ divW: SHOT_BOX, divH: SHOT_BOX, dpr: 1, margin: 1, fraction: 0, scale: 1, centerDx: shot.centerDx, centerDy: shot.centerDy })
+export const shotPlace = (shot: ModelShot) => computeModelPlacement({ divW: SHOT_BOX, divH: SHOT_BOX, dpr: 1, margin: 1, fraction: 0, scale: 1, centerDx: shot.centerDx, centerDy: shot.centerDy })
 export async function drawShot (shot: ModelShot, place?: { box: { w: number; h: number }; anchor: { x: number; y: number } }): Promise<{ c: HTMLCanvasElement; x0: number; y0: number; x1: number; y1: number } | null> {
   // 레이어가 없어도 이펙트만으로 그린 카드가 있다(펫 · 안드로이드 — 캐릭터 없이 그것만). 빈 그림은 아래 불투명 상자 검사가 거른다.
   if (!shot.placed.length && !shot.effects?.length && !shot.particles?.length && !shot.chat) return null
