@@ -79,7 +79,8 @@ export interface EffectDraw { png: string; origin: { x: number; y: number }; z: 
 // flip = 시선 반전(오른쪽을 본다) — 펫 자리처럼 캐릭터의 '왼쪽'에 늘 있어야 하는 것은 반전돼도 왼쪽에 남게 거꾸로 둔다. ground = 딛는 바닥(의자에 앉으면 의자가 딛는 줄)
 // alone = 캐릭터 없이 그 아이템만 그리는 목록 카드(펫 · 변신 모습 로이드) — 펫 · 안드로이드 자리(pos 5 · 6)도 캐릭터가 서 있을 발 자리에 둔다
 // core = 소울 자리(pos 7) — 서기 0프레임의 배꼽. 미리보기는 모든 프레임에 같은 값을 준다(동작과 상관없이 고정). 없으면 배꼽(한 장 그림은 같은 자리다)
-export interface EffectAnchors { foot: Vec; brow: Vec; navel?: Vec; core?: Vec; flip?: boolean; ground?: Vec; alone?: boolean }
+// rideY = 탈것을 탔을 때 탈것의 바닥(assemble.groundOf 의 y) — 안드로이드 자리(pos 6)는 캐릭터 발이 아니라 이 줄에 선다(사용자 지시, 조립형 안드로이드와 같다)
+export interface EffectAnchors { foot: Vec; brow: Vec; navel?: Vec; core?: Vec; flip?: boolean; ground?: Vec; alone?: boolean; rideY?: number }
 
 // Pick the STATIC representative effect frame for a given action (falls back to the
 // `default` group, then repGroup). One frame only — effects never animate.
@@ -109,7 +110,7 @@ function groupDraw(g: EffectGroup | undefined, anchors: EffectAnchors, elapsed: 
   const fr = g.frames[idx] || g.frames[g.repFrame] || g.frames[0]
   const side = anchors.alone ? null : g.pos === 5 ? PET_DX : g.pos === 6 ? ANDROID_DX : null
   const gr = anchors.ground ?? anchors.foot
-  const pt = g.pos === 1 ? anchors.brow : g.pos === 4 ? (anchors.navel ?? { x: 0, y: 0 }) : g.pos === 7 ? (anchors.core ?? anchors.navel ?? { x: 0, y: 0 }) : side != null ? { x: gr.x + (anchors.flip ? -side : side), y: gr.y } : anchors.foot
+  const pt = g.pos === 1 ? anchors.brow : g.pos === 4 ? (anchors.navel ?? { x: 0, y: 0 }) : g.pos === 7 ? (anchors.core ?? anchors.navel ?? { x: 0, y: 0 }) : side != null ? { x: gr.x + (anchors.flip ? -side : side), y: g.pos === 6 && anchors.rideY != null ? anchors.rideY : gr.y } : anchors.foot
   return { png: fr.png, origin: fr.origin, z: fr.z ?? g.z, ox: pt.x, oy: pt.y }
 }
 // 이펙트의 모든 묶음(두 번째 층 extra 까지) — 그림을 미리 받거나 염색할 때 빠뜨리지 않게 한 곳에서 모은다.

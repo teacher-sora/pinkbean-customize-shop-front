@@ -39,11 +39,14 @@ export function androidInputs(parts: AndroidParts, view: ViewOpts, fi?: number):
 
 // 캐릭터 옆에 세울 레이어. 발을 stand1 기준에 고정하고(캐릭터와 같은 보정 — 몸통만 숨 쉰다) (dx, dy) 만큼 옮긴다.
 // slot 은 'android' — 그리기가 캐릭터의 몸(slot 'body')으로 착각하지 않게(가운데 맞추기 · 바닥 · 명찰 자리). 캐릭터보다 먼저(뒤에) 그린다.
-export function androidPlaced(parts: AndroidParts, view: ViewOpts, fi: number | undefined, zmap: string[], smap: Record<string, string>, dx: number, dy = 0): PlacedLayer[] {
+// groundY: 발을 놓을 바닥(월드 y). 캐릭터가 탈것을 탔으면 탈것의 바닥(assemble.groundOf)이다 — 캐릭터의 발이 아니라(사용자 지시). 그때 dy 는 보지 않는다
+export function androidPlaced(parts: AndroidParts, view: ViewOpts, fi: number | undefined, zmap: string[], smap: Record<string, string>, dx: number, dy = 0, groundY?: number): PlacedLayer[] {
   const { placed } = assemble(androidInputs(parts, view, fi), zmap, smap)
   const ref = parts.body.frames['stand1']?.[0]?.layers?.find((l) => l.name === 'body')?.map?.navel
-  const cur = placed.find((p) => p.slot === 'body' && p.name === 'body')?.map?.navel
-  const sx = dx + (ref && cur ? cur.x - ref.x : 0), sy = dy + (ref && cur ? cur.y - ref.y : 0)
+  const body = placed.find((p) => p.slot === 'body' && p.name === 'body')
+  const cur = body?.map?.navel
+  const sx = dx + (ref && cur ? cur.x - ref.x : 0)
+  const sy = groundY != null && body ? groundY - (body.y + body.origin.y) : dy + (ref && cur ? cur.y - ref.y : 0)
   return placed.map((p) => ({ ...p, slot: 'android', x: p.x + sx, y: p.y + sy }))
 }
 

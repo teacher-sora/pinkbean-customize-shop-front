@@ -152,14 +152,20 @@ export function nameMatcher(query: string): NameMatch | null {
     }
     return best
   }
-  const fn = (name: string) => {
+  const base = (name: string) => {
     const k = keysOf(name)
     if (includesLoose(k.exact, ko)) return true
     if (loose !== null && includesLoose(k.loose, loose)) return true
     return literal(name)
   }
-  return Object.assign(fn, { rank })
+  // 다른 이름(SEARCH_ALIAS): 검색어에 든 별칭을 원래 이름으로 바꾼 검색어로도 찾는다
+  const alts = SEARCH_ALIAS.filter(([a]) => ko.includes(a)).map(([a, to]) => nameMatcher(ko.replace(a, to))).filter((m): m is NameMatch => !!m)
+  if (!alts.length) return Object.assign(base, { rank })
+  return Object.assign((name: string) => base(name) || alts.some((m) => m(name)), { rank: (name: string) => Math.min(rank(name), ...alts.map((m) => m.rank(name))) })
 }
+// 아이템 이름에 없는 부르는 이름 → 이름에 쓰인 글자(사용자 지시 — 오버워치 콜라보 D.Va 는 '디바' · '송하나' · '오버워치'로도 찾는다.
+// '오버워치'는 콜라보 IP 이름표로도 걸리지만, 표시가 없는 D.Va 메카(라이딩)까지 찾게 여기에도 둔다)
+const SEARCH_ALIAS: [string, string][] = [['송하나', 'D.Va'], ['디바', 'D.Va'], ['오버워치', 'D.Va']]
 
 // 라벨 기수 검색(사용자 지시): '마라벨1기' · '마라벨 1' · '마스터라벨1' · 'akfkqpf1'(영문 자판) → 마라벨 1기, '스라벨161기' · '스페셜라벨161' → 스라벨 161기.
 // 라벨 이름은 앞부분만 쳐도 된다: '마 5' · '마라 5' · '마스5' → 마라벨 5기, '스 5' · '스라5' → 스라벨 5기.

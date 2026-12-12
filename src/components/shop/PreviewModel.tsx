@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { EffectDraw } from '@/lib/core/render'
 import type { PlacedLayer } from '@/lib/core/assemble'
-import { assemble, dropBase, dropWeaponEffects, footOf, ILLUSION_FREE_SLOTS, weaponActionKey, frameDelays, getFrameLayers, hasBackFrame, isBackFrame, weaponPose, type AssembleInput } from '@/lib/core/assemble'
+import { assemble, dropBase, dropWeaponEffects, footOf, groundOf, ILLUSION_FREE_SLOTS, weaponActionKey, frameDelays, getFrameLayers, hasBackFrame, isBackFrame, weaponPose, type AssembleInput } from '@/lib/core/assemble'
 import { loadAnima, loadEffect, loadEffectIndex, loadFloatItems, loadMeta, loadParticle, loadParticleIndex, loadWeaponMotion, type AnimaRace, type WeaponMotion, type EffectMeta, type ItemMeta, type ListItem } from '@/lib/core/data'
 import { androidDx, androidKey, androidPlaced, androidView, loadAndroidParts, type AndroidParts } from '@/lib/core/android'
 import { ParticleSim, placeParticles, shownSpots, spotsFor, stillSim, type ParticleDesc, type ParticleDraw, type ParticleSpot } from '@/lib/core/particle'
@@ -109,7 +109,7 @@ export default function PreviewModel({ src, cmp }: { src?: PreviewSource; cmp?: 
   } | null>(null)
   // 우클릭 "움짤 저장"용 — 지금 그리는 동작의 전 프레임과 움직이는 것들(이펙트 · 입자 · 부유). draw effect 가 그림을 그리기 시작할 때 갱신한다.
   const animRef = useRef<{
-    frames: { placed: PlacedLayer[]; foot: { x: number; y: number }; brow: { x: number; y: number }; navel: { x: number; y: number }; core: { x: number; y: number }; flip?: boolean; ground?: { x: number; y: number } }[]
+    frames: { placed: PlacedLayer[]; foot: { x: number; y: number }; brow: { x: number; y: number }; navel: { x: number; y: number }; core: { x: number; y: number }; flip?: boolean; ground?: { x: number; y: number }; rideY?: number }[]
     delays: number[]; animated: boolean; pingpong: boolean; effList: EffectMeta[]; action: string
     spots: ParticleSpot[]; descs: Map<string, ParticleDesc>; floating: boolean; ringFloor?: number; chatRef: ChatRef | null
     // 미리보기 캔버스의 판(게임 1배 상자 · 기준점)과 칸 안 자리(디바이스 px) — 배경 움짤이 같은 자리에 얹는다
@@ -304,14 +304,14 @@ export default function PreviewModel({ src, cmp }: { src?: PreviewSource; cmp?: 
       const shift = riding && seated ? { x: 0, y: 0 } : stab
       const placed0 = shift.x || shift.y ? raw.map((p) => ({ ...p, x: p.x + shift.x, y: p.y + shift.y })) : raw
       // 안드로이드: 캐릭터 옆(뒤쪽)에 같은 바닥으로 — 캐릭터가 의자에 앉았으면 의자가 딛는 바닥에 선다. 캐릭터보다 먼저(뒤에) 그린다
-      const placed = andP && andV ? [...androidPlaced(andP, andV, ci, index.zmap, index.smap, androidDx(viewInfo.flip), lift), ...placed0] : placed0
+      const placed = andP && andV ? [...androidPlaced(andP, andV, ci, index.zmap, index.smap, androidDx(viewInfo.flip), lift, riding ? groundOf(placed0)?.y : undefined), ...placed0] : placed0
       // 발 = 몸 그림의 origin(일루전이 몸을 옮겼으면 옮긴 자리 — 바닥 장면이 이 높이에 깔린다). 변신은 몸이 없어 맨몸의 발.
       const bnav = curBody?.map?.navel
       const bf = footOf(raw)
       const foot = bf ? { x: bf.x + stab.x, y: bf.y + stab.y } : { x: (bnav ? -bnav.x : 8) + stab.x, y: (bnav ? -bnav.y : 21) + stab.y }
       const brow = anchors.brow ? { x: anchors.brow.x + stab.x, y: anchors.brow.y + stab.y } : foot
       // navel = 배꼽(월드 원점) + 같은 보정 — 허리 · 몸통에 붙는 이펙트(pos 4 — 소울). flip · ground = 펫 자리(pos 5 — 늘 캐릭터 왼쪽, 의자에 앉으면 의자가 딛는 바닥)
-      return { placed: bare || hidden.skin ? dropBase(placed) : placed, foot, brow, navel: stab, core: stab, flip: viewInfo.flip, ground: { x: foot.x, y: foot.y + lift } }
+      return { placed: bare || hidden.skin ? dropBase(placed) : placed, foot, brow, navel: stab, core: stab, flip: viewInfo.flip, ground: { x: foot.x, y: foot.y + lift }, ...(riding ? { rideY: groundOf(placed0)?.y } : {}) }
     })
     // core = 소울 자리(pos 7): 서기 0프레임의 배꼽 = 첫 프레임의 발 + stand1 배꼽. 모든 프레임이 같은 값을 본다 — 숨 쉬기 · 동작 · 탈것의 출렁임에 흔들리지 않는다
     // (사용자 지시 — 칭호 · 명찰처럼 고정. 배꼽(navel)을 따르면 프레임마다 1~2px 씩 움직였다)
