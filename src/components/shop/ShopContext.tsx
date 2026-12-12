@@ -769,20 +769,20 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [kindFilter, setKindFilter] = useState('all')
   const byKind = useCallback((list: ListItem[], kf: string) => filterKind(list, kf), [])
 
-  // 정렬에 쓰는 표 — 고를 때 처음 한 번 받는다(인기순 = 코디 룩북 색인의 코디 수, 최신순 = 지난 시즌 신규 catalog/released.json)
+  // 정렬에 쓰는 표 — 고를 때 처음 한 번 받는다(인기순 = 코디 룩북 색인의 코디 수, 기본순 · 최신순 = 지난 시즌 신규 catalog/released.json, 15KB — 기본순이 첫 화면이라 신규 목록과 함께 받는다)
   const [sortData, setSortData] = useState<{ counts?: Record<string, number>; released?: Map<string, number> }>({})
   useEffect(() => {
     if (listSort === 'popular' && !sortData.counts) loadLookCounts().then((counts) => setSortData((d) => ({ ...d, counts }))).catch(() => {})
-    if (listSort === 'recent' && !sortData.released) loadReleased().then((released) => setSortData((d) => ({ ...d, released })))
+    if (listSort !== 'popular' && !sortData.released) loadReleased().then((released) => setSortData((d) => ({ ...d, released })))
   }, [listSort, sortData])
   const activeListFull = listForCat(activeCat)
   // 이름 검색: 공백 무시 + 한/영 자판 무관(lib/nameSearch). 입력은 즉시, 필터·리스트 갱신은 지연값으로(타이핑 끊김 방지).
   const deferredSearch = useDeferredValue(search)
   const activeList = useMemo(() => {
-    // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서). 최신순은 아이템마다 시즌 · 부위 · id 로 줄을 세워 세트가 흩어지므로 다시 세트끼리 모은다
+    // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서). 기본순 · 최신순은 아이템마다 라벨 · 시즌 · 부위 · id 로 줄을 세워 세트가 흩어지므로 다시 세트끼리 모은다
     // (세트는 그 세트의 가장 앞 아이템 자리에 — 세트끼리 묶어 보이는 규칙, lib/setOrder)
     const sorted = sortItems(byKind(byGender(activeListFull, genderFilter), kindFilter), listSort, { ...sortData, newIds })
-    const grouped = listSort === 'recent' ? groupSets(sorted) : sorted
+    const grouped = listSort !== 'popular' ? groupSets(sorted) : sorted
     // 한 부위 탭(소울 · 모자 · 한벌옷 …)은 신규가 몇 개 안 되어 늘 맨 앞에 둔다(사용자 지시). 신규가 든 세트의 같은 부위 구성원도 함께 앞으로 — 세트가 갈리지 않게.
     // 순서는 그대로 둔 채 앞뒤로만 나눈다. '전체' · '신규' · '즐겨찾기' 는 그대로
     const newGrp = isMultiCat(activeCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
