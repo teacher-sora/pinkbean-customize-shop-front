@@ -1,6 +1,6 @@
 // 스냅샷(착용+톤+염색+점 위치+연출설정 일부) → 합성 결과(placed·염색 override·이펙트). 렌더 캔버스와 무관한 순수 조립.
 // SnapThumb(프리셋 카드·닉네임 코디 선택)과 공유 카드 이미지(shareImage)가 같은 그림이어야 해서 한 곳에 둔다.
-import { assemble, dropBase, dropWeaponEffects, frameDelays, getFrameLayers, ILLUSION_FREE_SLOTS, isBackFrame, weaponPose, type AssembleInput, type PlacedLayer } from './assemble'
+import { assemble, dropBase, dropWeaponEffects, frameDelays, getFrameLayers, groundOf, ILLUSION_FREE_SLOTS, isBackFrame, weaponPose, type AssembleInput, type PlacedLayer } from './assemble'
 import { loadMeta, loadAnima, loadParticle, loadParticleIndex, loadSlot, type AnimaRace, type Index, type ItemMeta, type ListItem } from './data'
 import { LRU } from './lru'
 import { applyHsb, loadDyeImage, buildOverrides, skinHsb as skinHsbFor } from './dye'
@@ -110,7 +110,7 @@ export async function composeSnapshot(snap: Snapshot, index: Index, animaRaces: 
   // 안드로이드: 캐릭터 옆(뒤쪽)에 두 번째 캐릭터로 — 미리보기와 같은 규칙(core/android). 부위를 못 받으면 안드로이드만 빠진다
   const andLook = equipMetas.find(({ slot }) => slot === 'android')?.meta.android
   const andParts = andLook ? await loadAndroidParts(andLook) : null
-  const andLayers = andParts ? androidPlaced(andParts, androidView(TV, seated), undefined, index.zmap, index.smap, androidDx(view && spv.gaze === 'right'), lift) : []
+  const andLayers = andParts ? androidPlaced(andParts, androidView(TV, seated), undefined, index.zmap, index.smap, androidDx(view && spv.gaze === 'right'), lift, rideId ? groundOf(placed)?.y : undefined) : []
   // 그릴 그림을 지금 받기 시작한다(그리는 쪽 renderCharacter 가 같은 캐시를 쓴다) — 아래의 염색 · 이펙트를 기다리는 동안 함께 온다.
   for (const p of [...andLayers, ...placed]) void loadImage(p.png, true).catch(() => {})
   // 염색: 착용 아이템(팔레트/HSB) + 컬러라인 피부 라인. (오래된 프리셋엔 dye 키가 없을 수 있어 방어)
@@ -135,7 +135,7 @@ export async function composeSnapshot(snap: Snapshot, index: Index, animaRaces: 
   const noFx = !!equipMetas.find(({ slot }) => slot === 'ring')?.meta.illusion?.hideEffect
   const fxShown = noFx ? shown.filter(({ slot }) => ILLUSION_FREE_SLOTS.has(slot)) : shown
   const worn = await collectWornEffects(fxShown.map(({ slot, meta }) => ({ slot, id: meta.id, dyeable: meta.dyeMode !== 'none' })), spv, snapHsb, overrides).catch(() => [])
-  const effects: EffectDraw[] = worn.flatMap(({ em }) => effectDraws(em, charTV.action, { foot, brow, flip: view && spv.gaze === 'right', ground: { x: foot.x, y: foot.y + lift } }, 0)) // 그리는 쪽(SnapThumb)이 view 의 오른쪽 시선을 반전한다
+  const effects: EffectDraw[] = worn.flatMap(({ em }) => effectDraws(em, charTV.action, { foot, brow, flip: view && spv.gaze === 'right', ground: { x: foot.x, y: foot.y + lift }, ...(rideId ? { rideY: groundOf(placed)?.y } : {}) }, 0)) // 그리는 쪽(SnapThumb)이 view 의 오른쪽 시선을 반전한다
   // 파티클(제네시스 무기 · 마라벨 무기 등) — 다 퍼진 한 장(stillSim). 무기 이펙트 · 마라벨 효과를 끄거나 무기를 숨기는 링이면 없다(미리보기와 같은 규칙).
   const ringIll = equipMetas.find(({ slot }) => slot === 'ring')?.meta.illusion
   const pHide = noFx || !!ringIll?.hideWeapon

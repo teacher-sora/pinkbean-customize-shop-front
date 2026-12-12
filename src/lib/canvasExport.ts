@@ -48,7 +48,8 @@ export const SHOT_PAD = 4 // 그림 상자 둘레 여백(게임 픽셀)
 export const shotFoot = (shot: ModelShot): { x: number; y: number } => { const pl = shotPlace(shot); return { x: pl.box.w / 2, y: pl.anchor.y + 21 } }
 const shotPlace = (shot: ModelShot) => computeModelPlacement({ divW: SHOT_BOX, divH: SHOT_BOX, dpr: 1, margin: 1, fraction: 0, scale: 1, centerDx: shot.centerDx, centerDy: shot.centerDy })
 export async function drawShot (shot: ModelShot, place?: { box: { w: number; h: number }; anchor: { x: number; y: number } }): Promise<{ c: HTMLCanvasElement; x0: number; y0: number; x1: number; y1: number } | null> {
-  if (!shot.placed.length) return null
+  // 레이어가 없어도 이펙트만으로 그린 카드가 있다(펫 · 안드로이드 — 캐릭터 없이 그것만). 빈 그림은 아래 불투명 상자 검사가 거른다.
+  if (!shot.placed.length && !shot.effects?.length && !shot.particles?.length && !shot.chat) return null
   const off = document.createElement('canvas')
   const pl = place ? { scale: 1, ...place } : shotPlace(shot)
   try {

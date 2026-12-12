@@ -347,8 +347,11 @@ export function assemble(
   // 형상 변이의 귀 · 뿔은 모자와 같은 자리(capOverHair)라 들어온 순서로 모자 위에 덮였다 — 같은 자리면 모자 바로 뒤에 둔다(+0.5).
   // 그래서 모자와 겹치는 부분은 모자가 덮고, 모자 밖으로 나온 부분만 보인다. 다른 자리의 부품(꼬리 등)은 그대로.
   const zOf = (p: PlacedLayer) => zOfRaw(p) + (p.slot === 'anima' && p.z === SLOT_Z.cap ? 0.5 : 0)
+  // 탈것을 타면 변신 그림(반지의 root 레이어)은 탈것 앞 그림(tamingMobFront) 바로 뒤다 — 캐릭터처럼 탈것에 들어가 앉는다(사용자 지시 — 메카가 가장 위).
+  const ride = placed.some((p) => p.slot === 'riding')
   const zOfRaw = (p: PlacedLayer) => {
     if (!/^-?\d+$/.test(String(p.z))) return zIndex(p.z)
+    if (p.root && ride && p.slot === 'ring') return zIndex('tamingMobFront') + 0.5
     if (p.root) return Number(p.z) >= 0 ? -1 : 10000
     if (zmap.includes(p.name)) return zIndex(p.name)
     return zIndex(SLOT_Z[p.slot] ?? p.z) - Number(p.z) / 1000
@@ -422,10 +425,17 @@ function applyRing(placed: PlacedLayer[], anchors: Record<string, Vec>, ring: La
     return noWeapon.map((p) => (isHeadPart(p) ? scaleAbout(p, pv, s) : p))
   }
   // bigBody: 머리는 원래 크기로, 키운 목 자리로 옮긴다. headorigin(프레임마다, 표지의 origin)만큼 머리를 더 내린다 — 키운 몸의 목이 둥글게 커져 그대로 두면 머리가 떠 보인다.
-  const neck = anchors.neck ?? foot
+  // 탈것을 타면 발이 아니라 탈것이 붙는 배꼽(navel)을 기준으로 키운다 — 맨 캐릭터가 앉는 자리에 그대로 앉는다(사용자 지시). 탈것은 옮기지 않는다.
+  const ride = placed.some((p) => p.slot === 'riding')
+  const pv = ride ? anchors.navel : foot
+  const neck = anchors.neck ?? pv
   const ho = ring.origin
-  const d = { x: (neck.x - foot.x) * (s - 1) + ho.x, y: (neck.y - foot.y) * (s - 1) + ho.y }
-  const grown = noWeapon.map((p) => (isHeadPart(p) ? { ...p, x: p.x + d.x, y: p.y + d.y } : BODY_SLOTS.has(p.slot) || p.slot === 'anima' ? scaleAbout(p, foot, s) : p))
+  const d = { x: (neck.x - pv.x) * (s - 1) + ho.x, y: (neck.y - pv.y) * (s - 1) + ho.y }
+  const grown = noWeapon.map((p) => (isHeadPart(p) ? { ...p, x: p.x + d.x, y: p.y + d.y } : BODY_SLOTS.has(p.slot) || p.slot === 'anima' ? scaleAbout(p, pv, s) : p))
+  if (ride) {
+    if (anchors.brow) anchors.brow = { x: anchors.brow.x + d.x, y: anchors.brow.y + d.y }
+    return grown
+  }
   // 키운 모습의 가운데를 맨 모습의 가운데(MODEL_REF.center — 모든 캔버스가 이 점을 화면 가운데에 둔다)로 옮긴다(사용자 지시 — 몸통이 가운데).
   // 가로 = 발 기준으로 키운 몸통의 가운데, 세로 = 발과 (옮긴) 머리 꼭대기의 가운데 — 머리만 d 만큼 올라가므로 가운데는 d/2.
   const c = { x: MODEL_REF.centerDx, y: MODEL_REF.centerDy }
