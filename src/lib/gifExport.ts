@@ -20,7 +20,8 @@ export type GifSource = {
   periods: number[]                // 움직이는 것마다 한 바퀴 길이(ms). 첫 값이 주인 박자
   flowing?: boolean                // 입자처럼 박자 없이 계속 흐르는 것이 있다
   sigAt: (t: number) => string     // t 에 보이는 그림의 지문 — 같으면 같은 그림이다
-  shotAt: (t: number) => ModelShot // t 의 그림. 시간 순서대로 부른다(입자가 그만큼 흐른다)
+  shotAt?: (t: number) => ModelShot // t 의 그림. 시간 순서대로 부른다(입자가 그만큼 흐른다)
+  pictAt?: (t: number) => { c: HTMLCanvasElement; x: number; y: number } | null // 또는 다 그린 그림과 그 자리(명찰 · 칭호 · 훈장의 판 프레임 — 캐릭터를 조립하지 않는다)
   stage?: GifStage                 // 배경 판(없으면 투명 판만 만든다)
 }
 // 배경: 캐릭터를 미리보기 캔버스와 같은 판(place — 상자 · 기준점, 게임 1배)에 그리고, paint 가 그 판의 (x0, y0) 칸이 움짤의 왼쪽 위에,
@@ -73,7 +74,14 @@ export async function animatedGif (src: GifSource, transparent = false, scale = 
   const shots: { c: HTMLCanvasElement; x: number; y: number }[] = []
   let ux0 = Infinity, uy0 = Infinity, ux1 = -Infinity, uy1 = -Infinity
   for (let i = 0; i < starts.length; i++) {
-    const d = await drawShot(src.shotAt(starts[i]), stage?.place)
+    if (src.pictAt) {
+      const f = src.pictAt(starts[i])
+      if (!f || !f.c.width || !f.c.height) return null
+      shots.push(f)
+      ux0 = Math.min(ux0, f.x); uy0 = Math.min(uy0, f.y); ux1 = Math.max(ux1, f.x + f.c.width - 1); uy1 = Math.max(uy1, f.y + f.c.height - 1)
+      continue
+    }
+    const d = src.shotAt ? await drawShot(src.shotAt(starts[i]), stage?.place) : null
     if (!d) return null
     const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1
     const c = document.createElement('canvas'); c.width = w; c.height = h

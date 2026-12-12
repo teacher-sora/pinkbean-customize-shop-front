@@ -208,12 +208,20 @@ export function openImageMenu (x: number, y: number, getBlob: ShotBlob, filename
 // 요소에 "우클릭(데스크톱·안드로이드) + 롱프레스(iOS 등 터치)" 를 모두 걸어 이미지 메뉴를 띄운다.
 // 반환값은 해제 함수. 렌더와 무관한 이벤트 리스너만 붙이므로 성능 영향 없음.
 // opts.hold = false: 터치 길게 누르기로 메뉴를 열지 않는다(우클릭 메뉴만) — 그 요소의 길게 누르기를 다른 동작(프리셋 끌기)이 쓸 때
-export function bindImageMenu (el: HTMLElement, getBlob: ShotBlob, filename: string | (() => string), gif?: GifMenu, opts?: { hold?: boolean }): () => void {
+// gif = GIF 메뉴, 또는 메뉴를 열 때 알아보는 함수(목록 '아이템' 보기 — 그 아이템이 제 애니메이션을 갖는지 데이터를 받아야 안다. 없으면 GIF 칸을 넣지 않는다)
+export type GifProbe = GifMenu | (() => Promise<GifMenu | null | undefined>)
+export function bindImageMenu (el: HTMLElement, getBlob: ShotBlob, filename: string | (() => string), gifIn?: GifProbe, opts?: { hold?: boolean }): () => void {
+  let probed: Promise<GifMenu | undefined> | null = null
+  const withGif = (open: (g?: GifMenu) => void) => {
+    if (typeof gifIn !== 'function') { open(gifIn); return }
+    probed ??= gifIn().then((g) => g ?? undefined, () => undefined) // 한 번만 알아본다
+    void probed.then(open)
+  }
   // 터치 위주 기기(모바일)면 롱프레스 → 중앙 큰 다이얼로그. 마우스면 우클릭 → 커서 옆 작은 메뉴.
   const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches
   // 우클릭: 마우스 기기에서만 메뉴를 연다. 터치 기기(안드로이드)는 롱프레스 타이머가 중앙 다이얼로그를 열고,
   // 여기선 네이티브 메뉴만 막는다(둘 다 열려 중복되는 걸 방지).
-  const onCtx = (e: MouseEvent) => { e.preventDefault(); if (!coarse) openImageMenu(e.clientX, e.clientY, getBlob, filename, false, gif) }
+  const onCtx = (e: MouseEvent) => { e.preventDefault(); if (!coarse) { const x = e.clientX, y = e.clientY; withGif((gif) => openImageMenu(x, y, getBlob, filename, false, gif)) } }
   el.addEventListener('contextmenu', onCtx)
   // 롱프레스 시 iOS 네이티브 콜아웃/이미지 드래그·선택(영역 드래그)을 막고 우리 메뉴로 대체.
   el.style.setProperty('-webkit-touch-callout', 'none')
@@ -234,7 +242,7 @@ export function bindImageMenu (el: HTMLElement, getBlob: ShotBlob, filename: str
     if (e.touches.length !== 1) { clear(); return }
     const t = e.touches[0]; sx = t.clientX; sy = t.clientY; fired = false
     clear()
-    timer = setTimeout(() => { fired = true; openImageMenu(sx, sy, getBlob, filename, true, gif) }, 500) // ≈0.5초 꾹 → 중앙 다이얼로그
+    timer = setTimeout(() => { fired = true; withGif((gif) => openImageMenu(sx, sy, getBlob, filename, true, gif)) }, 500) // ≈0.5초 꾹 → 중앙 다이얼로그
   }
   const onMove = (e: TouchEvent) => {
     const t = e.touches[0]; if (!t) return
