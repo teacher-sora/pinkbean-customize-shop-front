@@ -380,11 +380,15 @@ export async function buildOverrides(
   allFrames: boolean | number = false,
   // 이 뷰에 뒷모습 프레임이 섞여 있으면 true — 그 프레임의 '뒷' 스프라이트도 함께 칠한다(viewLayers 주석).
   backFrame = false,
+  // 탈것(메탈아머 외형 — HSB)은 캐릭터가 앉아(sit)도 자기 액션으로 그려진다 — 그리는 쪽이 탈것에 쓰는 뷰를 넘긴다.
+  //   없으면 view 와 같다(목록 카드처럼 탈것도 같은 뷰로 그리는 곳). 탈것에는 캐릭터의 뒷프레임 판단을 붙이지 않는다.
+  rideView?: ViewOpts,
 ): Promise<Map<string, HTMLCanvasElement>> {
   const out = new Map<string, HTMLCanvasElement>()
   // 아이템(meta) 간에도 병렬 처리 → 여러 팔레트/HSB 아이템이 서로를 기다리지 않는다.
   await Promise.all(metas.map(async (meta) => {
-    const layers = viewLayers(meta, view, allFrames, backFrame)
+    const ride = meta.slot === 'riding'
+    const layers = viewLayers(meta, ride ? rideView ?? view : view, allFrames, ride ? false : backFrame)
     if (meta.dyeMode === 'palette') {
       const p = dye.palette[meta.slot]
       if (!p || meta.colorGroup == null) return
