@@ -418,6 +418,18 @@ export async function chatPreview (ui: ChatUi, d: Pick<ChatDraw, 'name' | 'text'
   return b?.c ?? null
 }
 
+// 목록 카드 메뉴의 GIF — 움직이는 판(명찰 · 칭호 · 훈장)의 프레임 전부. 프레임마다 그림과 첫 프레임 그림에서의 자리(dx, dy), 머무는 시간(ms).
+// 움직이지 않으면 null. 프레임 그림(animAtlas)은 이때 받는다
+export async function chatPreviewFrames (ui: ChatUi, d: Pick<ChatDraw, 'name' | 'text'>): Promise<{ frames: { c: HTMLCanvasElement; dx: number; dy: number }[]; d: number[] } | null> {
+  if (!ui.anim || ui.kind === 'chatBalloon') return null
+  const keep = await loadGlyphs([d.name, ui.special ? SPECIAL_LEVEL : ''])
+  const b = await bitmapOf(ui, d.name, keep)
+  if (!b?.live) return null
+  await b.live.load()
+  return b.live.frames ? { frames: b.live.frames, d: b.live.d } : null
+}
+export const chatFrameAt = cycleAt // t(ms) 에 보일 프레임 번호(끝나면 처음부터)
+
 // 채팅 칸에 적는 동안 보낼 말풍선을 미리 만든다 — 글자 도트 묶음을 받고 그림까지 캐시에 넣어 두어, 전송하면 그리기만 한다.
 // 드문 글자(돋움의 KS 밖 · 한자 · 가나)는 묶음을 처음 받을 때 수십~수백 ms 가 걸리는데 그 시간이 적는 동안에 지나간다.
 export function warmChat (ui: ChatUi, name: string, text: string): void {

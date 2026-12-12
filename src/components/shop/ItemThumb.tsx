@@ -21,6 +21,7 @@ import { effectDraws, effectPeriods, loadImage, renderCharacter, type EffectDraw
 import { androidInputs, androidView, loadAndroidParts } from '@/lib/core/android'
 import { modelShotBlob, scaledPng, shotPlace, type ModelShot } from '@/lib/canvasExport'
 import { bindImageMenu, type GifMenu } from '@/lib/canvasMenu'
+import { SOUL_PT, aloneGif, cardBg, chatGif, soulGif } from './itemGif'
 import { effectEnabled, type WornEff } from '@/lib/core/thumbEffects'
 import { chatPreview } from '@/lib/core/chatUi'
 import { CARD_FIT_W_M, CARD_FRACTION, CARD_LIFT_M, CARD_MARGIN, THUMB_VIEW, chairLift, frameAtElapsed, frameCycleMs, thumbView, type ChatState } from '@/lib/shopData'
@@ -33,7 +34,7 @@ import { CARD_FRAC_HAIR, DyeSprite } from './render/DyeSprite'
 
 const TARGET_FRAC = 0.82 // 스프라이트 큰 변을 셀 짧은변의 이 비율로 정규화(값↑=더 크게)
 
-function Sprite({ item, menu = true }: { item: ListItem; menu?: boolean }) {
+function Sprite({ item, menu = true, zmap = [], smap = {}, chatName }: { item: ListItem; menu?: boolean; zmap?: string[]; smap?: Record<string, string>; chatName?: string }) {
   const rels: string[] = []
   if (item.icon) rels.push(item.icon)
   if (item.thumb) rels.push(item.thumb)
@@ -87,8 +88,8 @@ function Sprite({ item, menu = true }: { item: ListItem; menu?: boolean }) {
       const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
       c.getContext('2d')!.drawImage(img, 0, 0)
       return scaledPng(c, k)
-    }, `pinkbean-${item.name || item.id}`)
-  }, [rel, menu, item.name, item.id])
+    }, `pinkbean-${item.name || item.id}`, () => aloneGif(item, zmap, smap, el, chatName)) // GIF = 그 아이템만 움직이는 그림(제 애니메이션이 있을 때만)
+  }, [rel, menu, item, zmap, smap, chatName])
 
   if (idx >= sources.length) return null
   return (
@@ -100,33 +101,14 @@ function Sprite({ item, menu = true }: { item: ListItem; menu?: boolean }) {
   )
 }
 
-// 소울 카드: 보이는 것은 대표 장(thumb) 한 장이고, 우클릭 · 길게 누르기 메뉴는 소울 이펙트를 다시 그려 만든다(사용자 지시 — 배율 · 복사 · 저장 · GIF).
-// 소울은 모두 움직이므로 GIF 둘을 늘 준다. 그림은 미리보기와 같은 이펙트 그리기(effectDraws — 소울 자리 pos 7 은 core 점)로, 몸 없이 이펙트만이다.
-// GIF 의 바탕은 이 카드의 바탕색이다(목록 카드에는 미리보기 같은 배경 장면이 없다). 효과 데이터는 메뉴를 쓸 때 처음 받는다.
-// 목록 카드의 GIF 바탕 = 그 카드의 바탕색(카드에는 미리보기 같은 배경 장면이 없다). 조상으로 올라가며 처음 칠해진 색
-const cardBg = (el: HTMLElement) => { for (let n: HTMLElement | null = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c } return '#fff' }
-const SOUL_PT = { foot: { x: 0, y: 0 }, brow: { x: 0, y: 0 }, core: { x: 0, y: 0 } }
+// 소울 카드: 보이는 것은 대표 장(thumb) 한 장이고, 메뉴는 소울 이펙트를 몸 없이 다시 그려 만든다(itemGif.soulGif — 소울은 모두 움직여 GIF 가 늘 있다)
 function SoulThumb({ item }: { item: ListItem }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const shotAt = async (t: number): Promise<ModelShot | null> => { const em = await loadEffect(item.id).catch(() => null); return em ? { placed: [], effects: effectDraws(em, 'stand1', SOUL_PT, t) } : null }
-    return bindImageMenu(el, async (k) => { const s = await shotAt(0); return s ? modelShotBlob(s, k) : null }, `pinkbean-${item.name || item.id}`, {
-      getBlob: async (transparent, scale) => {
-        const em = await loadEffect(item.id).catch(() => null)
-        if (!em) return null
-        const { animatedGif } = await import('@/lib/gifExport')
-        const color = cardBg(el)
-        const draws = (t: number) => effectDraws(em, 'stand1', SOUL_PT, t)
-        return animatedGif({
-          periods: effectPeriods(em, 'stand1'),
-          sigAt: (t) => draws(t).map((e) => `${e.png},${Math.round(e.origin.x)},${Math.round(e.origin.y)}`).join(';'),
-          shotAt: (t) => ({ placed: [], effects: draws(t) }),
-          stage: { place: { box: { w: 960, h: 960 }, anchor: { x: 480, y: 480 } }, paint: async (g) => { g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); return false } },
-        }, transparent, scale)
-      },
-    })
+    const shot = async (k: number) => { const em = await loadEffect(item.id).catch(() => null); return em ? modelShotBlob({ placed: [], effects: effectDraws(em, 'stand1', SOUL_PT, 0) }, k) : null }
+    return bindImageMenu(el, shot, `pinkbean-${item.name || item.id}`, soulGif(item, el))
   }, [item.id, item.name])
   return <div ref={ref} style={{ position: 'absolute', inset: 0 }}><Sprite item={{ ...item, icon: item.thumb }} menu={false} /></div>
 }
@@ -144,8 +126,8 @@ function HairSprite({ item, zmap }: { item: ListItem; zmap: string[] }) {
       const c = document.createElement('canvas')
       await renderDyedSprite(c, meta, 0, 0, 0, THUMB_VIEW, zmap, 0, undefined, true)
       return c.width ? scaledPng(c, k) : null
-    }, `pinkbean-${item.name || item.id}`)
-  }, [item.id, item.name, zmap])
+    }, `pinkbean-${item.name || item.id}`, () => aloneGif(item, zmap, {}, el)) // 액션 헤어는 헤어만 움직이는 GIF
+  }, [item, zmap])
   return (
     <div ref={ref} className="pb-hairsprite">
       <div className="pb-hairsprite-box"><DyeSprite id={item.id} mix zmap={zmap} frac={CARD_FRAC_HAIR} /></div>
@@ -223,8 +205,8 @@ function ChatThumb({ item, chat }: { item: ListItem; chat: ChatState }) {
   useEffect(() => {
     const el = wrapRef.current // 칸 전체(훈장 · 칭호처럼 그림이 칸보다 작아도 어디를 눌러도 사이트 메뉴)
     if (!el) return
-    return bindImageMenu(el, (k) => (bmp ? scaledPng(bmp, k) : Promise.resolve(null)), `pinkbean-${item.name || item.id}`)
-  }, [bmp, item.name, item.id])
+    return bindImageMenu(el, (k) => (bmp ? scaledPng(bmp, k) : Promise.resolve(null)), `pinkbean-${item.name || item.id}`, item.chatUi ? chatGif(item.chatUi, name, el) : undefined)
+  }, [bmp, item.name, item.id, item.chatUi, name])
   return (
     <div ref={wrapRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       {!bmp && <div className="pb-skel" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: '62%', height: '28%', borderRadius: 8 }} />}
@@ -516,6 +498,6 @@ export default function ItemThumb(props: {
   if (props.mode !== 'sprite' && props.item.chatUi && props.chat) return <ChatThumb item={props.item} chat={props.chat} />
   // 소울: 마네킹 · 내 모델 보기는 몸 없이 이펙트의 대표 장 하나만(사용자 지시 — 머리 위 이펙트가 칸 위로 잘렸다). 아이템 보기는 소울 아이템 아이콘(icon)
   if (props.mode !== 'sprite' && props.item.slot === 'soul' && props.item.thumb) return <SoulThumb item={props.item} />
-  if (props.mode === 'sprite') return props.item.slot === 'hair' ? <HairSprite item={props.item} zmap={props.zmap} /> : <Sprite item={props.item} />
+  if (props.mode === 'sprite') return props.item.slot === 'hair' ? <HairSprite item={props.item} zmap={props.zmap} /> : <Sprite item={props.item} zmap={props.zmap} smap={props.smap} chatName={props.item.chatUi && props.chat && props.item.chatUi.kind === 'nameTag' ? props.chat.name : undefined} />
   return <ModelThumb item={props.item} gaze={props.gaze} ctxItems={props.ctxItems} ctxKey={props.ctxKey} override={props.override} ctxEffs={props.ctxEffs} pvEff={props.pvEff} zmap={props.zmap} smap={props.smap} skinHeadId={props.skinHeadId} ctxExpr={props.ctxExpr} faceMeta={props.faceMeta} dye={props.dye} ear={props.ear} weapon={props.weapon} isMy={props.isMy} stance={props.stance} ctxAction={props.ctxAction} dotOffsets={props.dotOffsets} fraction={props.fraction} fitW={props.fitW} zoomStep={props.zoomStep} />
 }
