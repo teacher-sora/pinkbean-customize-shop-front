@@ -39,11 +39,11 @@ export const GENDERS: SegOpt<GenderFilter>[] = [
   { v: 'm', l: '남', t: '남자 캐릭터가 입을 수 있는 것' },
 ]
 // 넘기는 방향 — 기본 가로. 세로여도 PC · 절반 · 태블릿은 한 쪽씩 넘기고, 모바일은 목록 안에서 세로로 스크롤한다(넘기는 방향만 바뀐다).
-// 정렬(코디 탭 목록 — shopData.sortItems). 기본순 = 목록 그대로, 인기순 = 실제 유저 코디가 많은 순, 최신순 = 신규 → 지난 시즌 신규 → id 큰 순
+// 정렬(코디 탭 목록 — shopData.sortItems). 기본순 = 마라벨 → 스라벨 → 캐시 → 일반(칸 안은 최신순), 인기순 = 실제 유저 코디가 많은 순, 최신순 = 신규 → 지난 시즌 신규 → id 큰 순
 const SORTS: SegOpt<ListSort>[] = [
-  { v: 'base', l: '기본순', t: '라벨, 세트 순서 그대로' },
+  { v: 'base', l: '기본순', t: '마라벨, 스라벨, 캐시 순 안에서 최신부터' },
   { v: 'popular', l: '인기순', t: '실제 유저 코디에 많이 쓰인 순서' },
-  { v: 'recent', l: '최신순', t: '새로 나온 아이템부터' },
+  { v: 'recent', l: '최신순', t: '라벨 상관없이 새로 나온 아이템부터' },
 ]
 export const DIRS: SegOpt<ListDir>[] = [
   { v: 'x', l: '가로로 넘기기', t: '가로로 넘겨 보기', icon: <IconDirX /> },
