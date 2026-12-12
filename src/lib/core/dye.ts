@@ -280,7 +280,7 @@ export async function renderDyedSprite(
   ratio: number,
   view: ViewOpts,
   zmap: string[],
-  size = 60,
+  size = 60, // 0 = 원본 크기(1배)
   frac?: number, // 채움 비율(지정 시 분수-맞춤: 원본이 커도 넘치지 않게 축소). 미지정=기존(발색표) 동작.
   cors = false, // 단색도 CORS 로 받는다 — 결과 캔버스를 이미지로 내보낼 때(공유 이미지). 기본은 목록이 받아 둔 비-CORS 캐시를 쓴다
 ): Promise<void> {
@@ -316,6 +316,13 @@ export async function renderDyedSprite(
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
   for (const p of placed) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h) }
   const bw = maxX - minX, bh = maxY - minY
+  if (size <= 0) { // 원본 크기(1배) 그대로 — 목록 카드 우클릭 메뉴가 배율을 곱해 저장한다
+    canvas.width = Math.ceil(bw); canvas.height = Math.ceil(bh)
+    const g = canvas.getContext('2d')!
+    g.imageSmoothingEnabled = false
+    for (const p of placed) g.drawImage(p.src, Math.round(p.x - minX), Math.round(p.y - minY))
+    return
+  }
   // fit-contain(작은 성형은 최대 2배까지 확대) 후 정수로 스냅 → nearest 확대가 완벽히 선명(하드 도트).
   // size 는 셀의 디바이스 픽셀 해상도로 넘어오므로 1:1 표시와 합쳐져 CSS 재확대가 없다.
   //  - frac 미지정(발색표): 기존 로직. round 특성상 작은 캔버스에선 오버플로 가능(발색표 셀은 커서 무해).

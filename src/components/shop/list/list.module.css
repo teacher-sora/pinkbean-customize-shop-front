@@ -92,7 +92,7 @@
 .newBadgeM { width: 17px; padding: 0; justify-content: center; }
 /* 배지(도트) — 높이는 그림의 정수 배(마라벨, 스라벨 16 = 1배 그림 16, 2배 그림 32 의 절반 / 캐시 13). 기기 픽셀이 그림 도트의 정수 배일 때만
    도트 그대로(pixelated), 소수 배율(125% 등)은 매끄럽게 줄인다 — 도트로 소수 배를 그리면 자리마다 남는 도트가 달라 글자가 뭉개진다(lib/core/data labelBadgeImg) */
-.labelBadge { position: absolute; bottom: 4px; left: 4px; height: 16px; z-index: 2; }
+.labelBadge { position: absolute; bottom: 4px; left: 4px; height: 16px; z-index: 2; pointer-events: none; } /* 누름은 그림 칸으로(우클릭 · 길게 누르기 = 사이트 메뉴) */
 .labelBadgeCash { height: 13px; }
 @media (resolution: 1dppx), (resolution: 2dppx), (resolution: 4dppx) { .labelBadge { image-rendering: pixelated; } }
 @media (resolution: 3dppx) { .labelBadgeCash { image-rendering: pixelated; } }

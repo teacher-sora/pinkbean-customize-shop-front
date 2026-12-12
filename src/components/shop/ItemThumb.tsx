@@ -14,16 +14,16 @@ import { watchSize } from '@/lib/sizeWatch'
 import { useIsoLayoutEffect } from '@/lib/uiState'
 import { assemble, dropBase, dropWeaponEffects, footOf, frameDelays, getFrameLayers, ILLUSION_FREE_SLOTS, ringIllusion, weaponActionKey, weaponPose, type AssembleInput, type PlacedLayer } from '@/lib/core/assemble'
 import { loadEffect, loadEffectIndex, loadMeta, loadParticle, loadParticleIndex, loadWeaponMotion, spriteUrl, type EffectMeta, type ItemMeta, type ListItem } from '@/lib/core/data'
-import { buildOverrides, type DyeState } from '@/lib/core/dye'
+import { buildOverrides, renderDyedSprite, type DyeState } from '@/lib/core/dye'
 import { MODEL_REF, canvasBitmap, computeModelPlacement, fitCanvas } from '@/lib/core/modelPlacement'
 import { placeParticles, shownSpots, spotsFor, stillSim, type ParticleDesc, type ParticleDraw } from '@/lib/core/particle'
-import { effectDraws, effectPeriods, renderCharacter, type EffectDraw } from '@/lib/core/render'
+import { effectDraws, effectPeriods, loadImage, renderCharacter, type EffectDraw } from '@/lib/core/render'
 import { androidInputs, androidView, loadAndroidParts } from '@/lib/core/android'
 import { modelShotBlob, scaledPng, shotPlace, type ModelShot } from '@/lib/canvasExport'
 import { bindImageMenu, type GifMenu } from '@/lib/canvasMenu'
 import { effectEnabled, type WornEff } from '@/lib/core/thumbEffects'
 import { chatPreview } from '@/lib/core/chatUi'
-import { CARD_FIT_W_M, CARD_FRACTION, CARD_LIFT_M, CARD_MARGIN, chairLift, frameAtElapsed, frameCycleMs, thumbView, type ChatState } from '@/lib/shopData'
+import { CARD_FIT_W_M, CARD_FRACTION, CARD_LIFT_M, CARD_MARGIN, THUMB_VIEW, chairLift, frameAtElapsed, frameCycleMs, thumbView, type ChatState } from '@/lib/shopData'
 import type { ListMode } from './ShopContext'
 import { CARD_FRAC_HAIR, DyeSprite } from './render/DyeSprite'
 
@@ -33,11 +33,12 @@ import { CARD_FRAC_HAIR, DyeSprite } from './render/DyeSprite'
 
 const TARGET_FRAC = 0.82 // 스프라이트 큰 변을 셀 짧은변의 이 비율로 정규화(값↑=더 크게)
 
-function Sprite({ item }: { item: ListItem }) {
-  const sources: string[] = []
-  if (item.icon) sources.push(spriteUrl(item.icon))
-  if (item.thumb) sources.push(spriteUrl(item.thumb))
-  sources.push(spriteUrl(`sprites/${item.id}/thumb.png`))
+function Sprite({ item, menu = true }: { item: ListItem; menu?: boolean }) {
+  const rels: string[] = []
+  if (item.icon) rels.push(item.icon)
+  if (item.thumb) rels.push(item.thumb)
+  rels.push(`sprites/${item.id}/thumb.png`)
+  const sources = rels.map(spriteUrl)
   const [idx, setIdx] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
@@ -73,6 +74,21 @@ function Sprite({ item }: { item: ListItem }) {
     window.addEventListener('resize', fitIcon)
     return () => { ro.disconnect(); window.removeEventListener('resize', fitIcon) }
   }, [])
+
+  // 우클릭 · 길게 누르기 = 사이트 메뉴(배율 · 복사 · 저장). 칸 전체에 붙인다(그림 밖을 눌러도 브라우저 메뉴가 뜨지 않게).
+  // 보이는 img 는 CORS 없이 받은 것이라 내보낼 수 없어, 메뉴를 쓸 때 같은 그림을 CORS 로 받아 1배 캔버스에 옮긴다
+  const rel = rels[Math.min(idx, rels.length - 1)]
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el || !menu) return
+    return bindImageMenu(el, async (k) => {
+      const img = await loadImage(rel, true).catch(() => null)
+      if (!img) return null
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+      c.getContext('2d')!.drawImage(img, 0, 0)
+      return scaledPng(c, k)
+    }, `pinkbean-${item.name || item.id}`)
+  }, [rel, menu, item.name, item.id])
 
   if (idx >= sources.length) return null
   return (
@@ -112,13 +128,26 @@ function SoulThumb({ item }: { item: ListItem }) {
       },
     })
   }, [item.id, item.name])
-  return <div ref={ref} style={{ position: 'absolute', inset: 0 }}><Sprite item={{ ...item, icon: item.thumb }} /></div>
+  return <div ref={ref} style={{ position: 'absolute', inset: 0 }}><Sprite item={{ ...item, icon: item.thumb }} menu={false} /></div>
 }
 
 // 헤어 '아이템' 보기: 셀 짧은 변 기준 정사각 캔버스에 헤어 전 파츠를 몸 없이 합성(무염색 = 대표색).
 function HairSprite({ item, zmap }: { item: ListItem; zmap: string[] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // 카드와 같은 대표색 합성을 원본 크기(1배)로 다시 그려 배율대로 낸다
+    return bindImageMenu(el, async (k) => {
+      const meta = await loadMeta(item.id).catch(() => null)
+      if (!meta) return null
+      const c = document.createElement('canvas')
+      await renderDyedSprite(c, meta, 0, 0, 0, THUMB_VIEW, zmap, 0, undefined, true)
+      return c.width ? scaledPng(c, k) : null
+    }, `pinkbean-${item.name || item.id}`)
+  }, [item.id, item.name, zmap])
   return (
-    <div className="pb-hairsprite">
+    <div ref={ref} className="pb-hairsprite">
       <div className="pb-hairsprite-box"><DyeSprite id={item.id} mix zmap={zmap} frac={CARD_FRAC_HAIR} /></div>
     </div>
   )
@@ -192,7 +221,7 @@ function ChatThumb({ item, chat }: { item: ListItem; chat: ChatState }) {
     fitCanvas(canvas, wrapRef.current, bw, bh, dims.w, dims.h, dims.dpr)
   }, [bmp, dims])
   useEffect(() => {
-    const el = canvasRef.current
+    const el = wrapRef.current // 칸 전체(훈장 · 칭호처럼 그림이 칸보다 작아도 어디를 눌러도 사이트 메뉴)
     if (!el) return
     return bindImageMenu(el, (k) => (bmp ? scaledPng(bmp, k) : Promise.resolve(null)), `pinkbean-${item.name || item.id}`)
   }, [bmp, item.name, item.id])
@@ -438,7 +467,7 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
   // 우클릭/롱프레스 이미지 메뉴 바인딩(캔버스는 항상 존재). item 바뀌면 파일명 갱신 위해 재바인딩.
   // 제 움직임이 있는 카드(gif)는 GIF 저장 둘을 더한다 — 화면과 같은 입력(shotRef)에 t 의 아이템 프레임 · 이펙트만 바꿔 그린다. 바탕은 카드의 바탕색
   useEffect(() => {
-    const el = canvasRef.current
+    const el = wrapRef.current // 칸 전체(캔버스는 그림 크기라 그 밖을 누르면 브라우저 메뉴가 떴다)
     if (!el) return
     const gm: GifMenu | undefined = gif ? {
       getBlob: async (transparent, scale) => {
@@ -464,7 +493,7 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
     <div ref={wrapRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       {!placed && <div className="pb-skel" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: '62%', height: '62%', borderRadius: 8 }} />}
       {/* 셀보다 큰 캔버스를 절대배치 중앙정렬 → 셀 overflow:hidden 으로만 잘린다. */}
-      {/* 우클릭/롱프레스 → 복사/저장 메뉴(bindImageMenu, 위 effect). 그 시점에만 같은 입력으로 다시 그린다. */}
+      {/* 우클릭/롱프레스 → 배율 · 복사 · 저장(· GIF) 메뉴(bindImageMenu, 위 effect — 칸 전체). 그 시점에만 같은 입력으로 다시 그린다. */}
       <canvas ref={canvasRef} style={{ position: 'absolute', transform: 'translateZ(0)', imageRendering: 'pixelated', display: 'block', backfaceVisibility: 'hidden' }} />
     </div>
   )
