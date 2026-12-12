@@ -2043,7 +2043,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // 공유받은 코디를 사용자가 고른 프리셋 슬롯에 적용 — 개인 프리셋 하나를 명시적으로 덮어씀 + 선택 + 라이브(되돌리기 가능).
   // msg = 다 한 뒤의 알림(코디 룩북의 [전부 입기]는 같은 길로 지금 프리셋에 입힌다 — 사용자 지시: 광장 가져오기와 같은 로직 · 같은 속도)
   const applySharedToPreset = (taken: Snapshot, targetId: string, msg?: string) => {
-    const snap = withTakenView(taken) // 메타 정보는 받은 코디의 값으로(없는 칸은 기본) — 보던 화면 값을 물려받지 않는다
+    // 메타 정보는 받은 코디의 값으로(없는 칸은 기본) — 보던 화면 값을 물려받지 않는다. 배경이 담기지 않은 받은 코디(공유 링크 · 코드,
+    // 배경 전의 광장 글, 룩북)는 기본 배경(홈 버섯 집)으로 들어온다 — 피팅룸은 그 전부터 저장돼 있던 프리셋(기기 옮기기 포함)에만 남는다
+    const snap = { ...withTakenView(taken), bg: taken.bg ?? DEFAULT_BG }
     // 덮어쓰기 전 그 프리셋(선택돼 있으면 지금 코디)과 이름을 기록에 함께 남긴다 → 되돌리기로 원래 코디·이름까지 돌아온다.
     const prevName = presets.find((p) => p.id === targetId)?.name ?? ''
     histOver.current = {
@@ -2061,6 +2063,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
       setDotPos({ ...(snap.dotPos || {}) })
       applyPvSnap(snap.pv)
+      setBgSel(stageSelOf(snap.bg!)); setStageBg(snap.bg!) // 그 코디의 배경(프리셋을 고를 때와 같다)
       setDyeTarget(null); setSelectedPreset(targetId)
     }).catch(() => {})
     // 광장 글을 가져온 경우(post 가 함께 있음)는 그 글의 상세로 되돌아간다 — 다이얼로그를 닫지 않는다.
@@ -2106,8 +2109,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     } catch { notify('불러오기에 실패했어요'); return null }
   }
   // 불러온 스냅샷을 선택된 프리셋에 덮어쓰고 라이브에 적용.
-  const applyImported = async (snap: Snapshot, label: string) => {
+  const applyImported = async (snap0: Snapshot, label: string) => {
     if (!selectedPreset) return
+    const snap = { ...snap0, bg: snap0.bg ?? DEFAULT_BG } // 닉네임으로 불러온 코디는 기본 배경(홈 버섯 집)
     setPresetData((d) => ({ ...d, [selectedPreset]: snap }))
     setPresets((ps) => ps.map((p) => (p.id === selectedPreset ? { ...p, name: label } : p))) // 넥슨 닉네임으로 이름 변경
     await applySnapshot(snap)

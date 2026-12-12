@@ -12,18 +12,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { watchSize } from '@/lib/sizeWatch'
 import { useIsoLayoutEffect } from '@/lib/uiState'
-import { assemble, dropBase, dropWeaponEffects, footOf, getFrameLayers, ILLUSION_FREE_SLOTS, ringIllusion, weaponPose, type AssembleInput, type PlacedLayer } from '@/lib/core/assemble'
-import { loadEffect, loadEffectIndex, loadMeta, loadParticle, loadParticleIndex, spriteUrl, type ItemMeta, type ListItem } from '@/lib/core/data'
+import { assemble, dropBase, dropWeaponEffects, footOf, frameDelays, getFrameLayers, ILLUSION_FREE_SLOTS, ringIllusion, weaponActionKey, weaponPose, type AssembleInput, type PlacedLayer } from '@/lib/core/assemble'
+import { loadEffect, loadEffectIndex, loadMeta, loadParticle, loadParticleIndex, loadWeaponMotion, spriteUrl, type EffectMeta, type ItemMeta, type ListItem } from '@/lib/core/data'
 import { buildOverrides, type DyeState } from '@/lib/core/dye'
 import { MODEL_REF, canvasBitmap, computeModelPlacement, fitCanvas } from '@/lib/core/modelPlacement'
 import { placeParticles, shownSpots, spotsFor, stillSim, type ParticleDesc, type ParticleDraw } from '@/lib/core/particle'
 import { effectDraws, effectPeriods, renderCharacter, type EffectDraw } from '@/lib/core/render'
 import { androidInputs, androidView, loadAndroidParts } from '@/lib/core/android'
-import { modelShotBlob, scaledPng, type ModelShot } from '@/lib/canvasExport'
-import { bindImageMenu } from '@/lib/canvasMenu'
+import { modelShotBlob, scaledPng, shotPlace, type ModelShot } from '@/lib/canvasExport'
+import { bindImageMenu, type GifMenu } from '@/lib/canvasMenu'
 import { effectEnabled, type WornEff } from '@/lib/core/thumbEffects'
 import { chatPreview } from '@/lib/core/chatUi'
-import { CARD_FIT_W_M, CARD_FRACTION, CARD_LIFT_M, CARD_MARGIN, chairLift, thumbView, type ChatState } from '@/lib/shopData'
+import { CARD_FIT_W_M, CARD_FRACTION, CARD_LIFT_M, CARD_MARGIN, chairLift, frameAtElapsed, frameCycleMs, thumbView, type ChatState } from '@/lib/shopData'
 import type { ListMode } from './ShopContext'
 import { CARD_FRAC_HAIR, DyeSprite } from './render/DyeSprite'
 
@@ -87,6 +87,8 @@ function Sprite({ item }: { item: ListItem }) {
 // 소울 카드: 보이는 것은 대표 장(thumb) 한 장이고, 우클릭 · 길게 누르기 메뉴는 소울 이펙트를 다시 그려 만든다(사용자 지시 — 배율 · 복사 · 저장 · GIF).
 // 소울은 모두 움직이므로 GIF 둘을 늘 준다. 그림은 미리보기와 같은 이펙트 그리기(effectDraws — 소울 자리 pos 7 은 core 점)로, 몸 없이 이펙트만이다.
 // GIF 의 바탕은 이 카드의 바탕색이다(목록 카드에는 미리보기 같은 배경 장면이 없다). 효과 데이터는 메뉴를 쓸 때 처음 받는다.
+// 목록 카드의 GIF 바탕 = 그 카드의 바탕색(카드에는 미리보기 같은 배경 장면이 없다). 조상으로 올라가며 처음 칠해진 색
+const cardBg = (el: HTMLElement) => { for (let n: HTMLElement | null = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c } return '#fff' }
 const SOUL_PT = { foot: { x: 0, y: 0 }, brow: { x: 0, y: 0 }, core: { x: 0, y: 0 } }
 function SoulThumb({ item }: { item: ListItem }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -94,13 +96,12 @@ function SoulThumb({ item }: { item: ListItem }) {
     const el = ref.current
     if (!el) return
     const shotAt = async (t: number): Promise<ModelShot | null> => { const em = await loadEffect(item.id).catch(() => null); return em ? { placed: [], effects: effectDraws(em, 'stand1', SOUL_PT, t) } : null }
-    const bg = () => { for (let n: HTMLElement | null = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c } return '#fff' }
     return bindImageMenu(el, async (k) => { const s = await shotAt(0); return s ? modelShotBlob(s, k) : null }, `pinkbean-${item.name || item.id}`, {
       getBlob: async (transparent, scale) => {
         const em = await loadEffect(item.id).catch(() => null)
         if (!em) return null
         const { animatedGif } = await import('@/lib/gifExport')
-        const color = bg()
+        const color = cardBg(el)
         const draws = (t: number) => effectDraws(em, 'stand1', SOUL_PT, t)
         return animatedGif({
           periods: effectPeriods(em, 'stand1'),
@@ -138,7 +139,9 @@ function memo<T>(m: Map<string, T>, k: string, v: T) {
   m.delete(k); m.set(k, v)
   if (m.size > THUMB_CACHE_MAX) m.delete(m.keys().next().value as string)
 }
-type ModelDone = { placed: PlacedLayer[]; effs: EffectDraw[]; parts: ParticleDraw[]; ovr: Map<string, HTMLCanvasElement> | undefined }
+// gif = 이 카드의 아이템이 제 움직임(자기 프레임 · 여러 장 이펙트)을 가지면 t 의 그림을 만드는 재료(우클릭 메뉴의 GIF 저장). 없으면 null
+type CardGif = { periods: number[]; fiAt: (t: number) => number; placedAt: ((fi: number) => PlacedLayer[]) | null; effAt: (t: number) => EffectDraw[]; dyeAll?: () => Promise<Map<string, HTMLCanvasElement> | null> }
+type ModelDone = { placed: PlacedLayer[]; effs: EffectDraw[]; parts: ParticleDraw[]; ovr: Map<string, HTMLCanvasElement> | undefined; gif: CardGif | null }
 const modelDone = new Map<string, ModelDone>()
 const chatDone = new Map<string, HTMLCanvasElement>()
 
@@ -230,6 +233,7 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const shotRef = useRef<ModelShot | null>(null)
+  const [gif, setGif] = useState<CardGif | null>(() => modelDone.get(mkey)?.gif ?? null)
   // 표정 얼굴장식이면 이 카드만 그 표정으로 본다(연출 설정·다른 카드에는 영향 없음).
   const cardExpr = item.fixedEmotion || ctxExpr
   const tv = thumbView(gaze, cardExpr, ear, weapon, stance) // 시선(왼/오/뒷) + 표정 + 귀/무기 반영
@@ -238,10 +242,10 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
 
   useEffect(() => {
     const hit = modelDone.get(mkey)
-    if (hit) { setPlaced(hit.placed); setEffs(hit.effs); setParts(hit.parts); setOvr(hit.ovr); return }
+    if (hit) { setPlaced(hit.placed); setEffs(hit.effs); setParts(hit.parts); setOvr(hit.ovr); setGif(hit.gif); return }
     let alive = true
     let doneOvr = override
-    setPlaced(null); setEffs([]); setOvr(override)
+    setPlaced(null); setEffs([]); setOvr(override); setGif(null)
     ;(async () => {
       let self: AssembleInput[]
       let selfMeta: ItemMeta | null = null
@@ -325,10 +329,12 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
       const foot = footOf(p) ?? { x: 8, y: 21 }
       const anch = { foot, brow: anchors.brow ?? foot, flip, alone } // flip = 펫 자리(pos 5)를 시선과 상관없이 캐릭터 왼쪽에(alone 이면 발 자리에)
       const draws: EffectDraw[] = []
+      const fxMs: EffectMeta[] = [] // 그린 이펙트 데이터(GIF 가 t 마다 다시 그린다)
+      let ownEm: EffectMeta | null = null
       // 거대한 몸 · 변신 링은 몸에 입은 아이템의 이펙트를 그리지 않는다(원본 hideEffect) — 미리보기 · 프리셋 카드와 같은 규칙. 캐릭터 밖에 서는 것은 그대로(ILLUSION_FREE_SLOTS)
       const noFx = !!ringIllusion([...bgF, ...self])?.hideEffect
       const fxOn = (slot: string) => !noFx || ILLUSION_FREE_SLOTS.has(slot)
-      if (item.slot !== 'android' && !alone) for (const { slot, em } of ctxEffs || []) if (fxOn(slot)) draws.push(...effectDraws(em, view.action, anch, 0))
+      if (item.slot !== 'android' && !alone) for (const { slot, em } of ctxEffs || []) if (fxOn(slot)) { fxMs.push(em); draws.push(...effectDraws(em, view.action, anch, 0)) }
       // 이 아이템 "자신의" 이펙트(망토 오라 등)는 아이템 모습의 일부 → 모델·내 모델 모두 그린다(연출 토글은 적용).
       //   ('내 모델/프리셋만' 규칙은 배경=내 착용 아이템들의 이펙트(ctxEffs) 얘기고, 그건 모델엔 배경이 없어 자연히 없다.)
       if (fxOn(item.slot) && item.slot !== 'skin' && (!pvEff || effectEnabled(item.slot, pvEff))) {
@@ -336,7 +342,7 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
         const eidx = await loadEffectIndex().catch(() => new Set<string>())
         if (alive && eidx.has(bare)) {
           const em = await loadEffect(item.id).catch(() => null)
-          if (em) draws.push(...effectDraws(em, view.action, anch, 0))
+          if (em) { ownEm = em; fxMs.push(em); draws.push(...effectDraws(em, view.action, anch, 0)) }
         }
       }
       // 이 아이템 자신의 파티클(제네시스 무기의 붉은 파장, 마라벨 무기의 안개 등) — 다 퍼진 한 장. 무기 이펙트 · 마라벨 효과를 끄면 없다.
@@ -351,8 +357,42 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
           parts = placeParticles(spots, descs, foot, (d) => stillSim(d))
         }
       }
-      memo(modelDone, mkey, { placed: shown, effs: draws, parts, ovr: doneOvr })
-      if (alive) { setEffs(draws); setParts(parts) }
+      // 제 움직임 — 미리보기의 '기본'(정지)과 같은 규칙(PreviewModel ownMotion): 캐릭터 · 배경은 그대로 두고 이 아이템의 프레임과 이펙트만 돈다.
+      // 머리에 붙는 아이템(액션 헤어 · 움직이는 모자)은 자기 프레임(base 가 있고 그 액션이 여러 장), 무기는 도는 레이어(weapons/motion.json)만,
+      // 박자는 몸의 그 액션 박자. 탈것 · 피부 · 외형 안드로이드 · 뒷모습은 미리보기처럼 돌리지 않는다. 펫 · 소울 · 변신 로이드는 이펙트로 돈다
+      let placedAt: CardGif['placedAt'] = null
+      let delays: number[] = []
+      const sm = selfMeta
+      if (sm && !alone && item.slot !== 'riding' && item.slot !== 'skin' && gaze !== 'back' && !(item.android ?? sm.android)) {
+        let live: Record<string, [number, number][]> | null = null
+        if (item.slot === 'weapon') { const e = (await loadWeaponMotion())[sm.id]?.[weaponActionKey(sm, view)]; live = e && !Array.isArray(e) && Object.keys(e).length ? e : null }
+        const moves = item.slot === 'weapon' ? !!live : !!sm.frames['base'] && ((sm.frames as Record<string, unknown[]>)[view.action]?.length ?? 0) > 1
+        const bodyIn = moves ? bgF.find((ci) => ci.slot === 'body') : undefined
+        const bm = bodyIn ? await loadMeta(bodyIn.itemId).catch(() => null) : null
+        if (!alive) return
+        if (moves) {
+          delays = frameDelays(bm ?? sm, view)
+          const me = self[0], lv = live
+          placedAt = (fi) => {
+            let layers = getFrameLayers(sm, view, fi)
+            if (lv) layers = [...me.layers.filter((l) => !lv[l.name]), ...layers.filter((l) => lv[l.name])] // 무기 본체는 정지 그림, 도는 레이어만 이 프레임
+            const q = assemble([...bgF, { ...me, layers }].map((ci) => ({ ...ci, layers: dropWeaponEffects(ci.slot, ci.layers, wOn) })), zmap, smap).placed
+            const r = lv ? q.map((p) => { const o = p.slot === 'weapon' ? lv[p.name] : undefined; const d = o?.length ? o[fi % o.length] : null; return d && (d[0] || d[1]) ? { ...p, x: p.x + d[0], y: p.y + d[1] } : p }) : q
+            return bgF.some((ci) => ci.noDraw) ? dropBase(r) : r
+          }
+        }
+      }
+      const ownFx = !!ownEm && effectPeriods(ownEm, view.action).length > 0
+      const gifSrc: CardGif | null = placedAt || ownFx ? {
+        periods: [placedAt ? frameCycleMs(delays) : 0, ...fxMs.flatMap((em) => effectPeriods(em, view.action))].filter((x) => x > 0),
+        fiAt: (t) => (placedAt ? frameAtElapsed(delays, t) : 0),
+        placedAt,
+        effAt: (t) => fxMs.flatMap((em) => effectDraws(em, view.action, anch, t)),
+        // 내 색으로 물들인 헤어 · 성형 후보: 카드는 보이는 한 장만 칠했다 — GIF 를 만들 때 그 액션의 모든 프레임을 칠한다
+        dyeAll: placedAt && selfOvr && dye && sm ? () => buildOverrides([sm], dye, view, true).catch(() => null) : undefined,
+      } : null
+      memo(modelDone, mkey, { placed: shown, effs: draws, parts, ovr: doneOvr, gif: gifSrc })
+      if (alive) { setEffs(draws); setParts(parts); setGif(gifSrc) }
     })().catch(() => {})
     return () => { alive = false }
   }, [mkey]) // eslint-disable-line react-hooks/exhaustive-deps -- 입력 전부가 mkey 에 들어 있다(연출 설정은 객체가 아니라 이펙트 켜짐 값으로)
@@ -396,11 +436,29 @@ function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, over
   }, [placed, effs, parts, flip, dims, gaze, ovr, fraction, fitW, zoomStep])
 
   // 우클릭/롱프레스 이미지 메뉴 바인딩(캔버스는 항상 존재). item 바뀌면 파일명 갱신 위해 재바인딩.
+  // 제 움직임이 있는 카드(gif)는 GIF 저장 둘을 더한다 — 화면과 같은 입력(shotRef)에 t 의 아이템 프레임 · 이펙트만 바꿔 그린다. 바탕은 카드의 바탕색
   useEffect(() => {
     const el = canvasRef.current
     if (!el) return
-    return bindImageMenu(el, (k) => (shotRef.current ? modelShotBlob(shotRef.current, k) : Promise.resolve(null)), `pinkbean-${item.name || item.id}`)
-  }, [item.name, item.id])
+    const gm: GifMenu | undefined = gif ? {
+      getBlob: async (transparent, scale) => {
+        const base = shotRef.current
+        if (!base) return null
+        const { animatedGif } = await import('@/lib/gifExport')
+        const color = cardBg(el), pl = shotPlace(base)
+        const all = gif.dyeAll ? await gif.dyeAll() : null
+        const override = all?.size ? new Map([...(base.override ?? new Map()), ...all]) : base.override
+        const sig = (t: number) => `${gif.fiAt(t)}|` + gif.effAt(t).map((e) => `${e.png},${Math.round(e.origin.x)},${Math.round(e.origin.y)}`).join(';')
+        return animatedGif({
+          periods: gif.periods,
+          sigAt: sig,
+          shotAt: (t) => ({ ...base, override, placed: gif.placedAt ? gif.placedAt(gif.fiAt(t)) : base.placed, effects: gif.effAt(t) }),
+          stage: { place: { box: pl.box, anchor: pl.anchor }, paint: async (g) => { g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); return false } },
+        }, transparent, scale)
+      },
+    } : undefined
+    return bindImageMenu(el, (k) => (shotRef.current ? modelShotBlob(shotRef.current, k) : Promise.resolve(null)), `pinkbean-${item.name || item.id}`, gm)
+  }, [item.name, item.id, gif])
 
   return (
     <div ref={wrapRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
