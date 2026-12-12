@@ -737,8 +737,13 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     // '즐겨찾기' = 전 부위(피부 포함)에서 즐겨찾기한 아이템만. 전 슬롯 로드가 필요(위 ensureSlot). 걸러 낸 목록 안에서 다시 세트끼리 모은다
     // (전체에서는 흔한 머리말로 보여 묶지 않던 것도 몇 개만 남으면 세트로 묶인다 — 신규의 '크림슨' 세트)
     if (cat === 'fav') return groupSets(allList.filter((it) => favorites.has(it.id)))
-    // '신규' = 최근 패치에서 추가된 아이템만(전 부위). 헤어/성형은 폴딩 대표 id 로 매칭된다.
-    if (cat === 'new') return groupSets(allList.filter((it) => it.slot !== 'skin' && newIds.has(it.id)))
+    // '신규' = 최근 패치에서 추가된 아이템(전 부위). 헤어/성형은 폴딩 대표 id 로 매칭된다. 신규가 든 세트(세트 표 무리)는 지난 시즌의 구성원까지
+    // 함께 보인다 — 신규 소울 스킨 하나만 따로 떨어져 보이지 않게(사용자 지시 — 나기사 · 이부키 소울 스킨). NEW 표시는 신규에만 붙는다
+    if (cat === 'new') {
+      const fresh = allList.filter((it) => it.slot !== 'skin' && newIds.has(it.id))
+      const grp = new Set(fresh.flatMap((it) => (it.setGroup != null ? [it.setGroup] : [])))
+      return groupSets(grp.size ? allList.filter((it) => it.slot !== 'skin' && (newIds.has(it.id) || (it.setGroup != null && grp.has(it.setGroup)))) : fresh)
+    }
     // 한 부위 = 그 부위 목록에서 같은 세트끼리 모은 것(같은 배열이면 기억해 둔 결과)
     const l = lists[CAT_TO_SLOT[cat]]
     return l ? groupSets(l) : []
@@ -774,7 +779,15 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // 이름 검색: 공백 무시 + 한/영 자판 무관(lib/nameSearch). 입력은 즉시, 필터·리스트 갱신은 지연값으로(타이핑 끊김 방지).
   const deferredSearch = useDeferredValue(search)
   const activeList = useMemo(() => {
-    const list = sortItems(byKind(byGender(activeListFull, genderFilter), kindFilter), listSort, { ...sortData, newIds }) // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서)
+    // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서). 최신순은 아이템마다 시즌 · 부위 · id 로 줄을 세워 세트가 흩어지므로 다시 세트끼리 모은다
+    // (세트는 그 세트의 가장 앞 아이템 자리에 — 세트끼리 묶어 보이는 규칙, lib/setOrder)
+    const sorted = sortItems(byKind(byGender(activeListFull, genderFilter), kindFilter), listSort, { ...sortData, newIds })
+    const grouped = listSort === 'recent' ? groupSets(sorted) : sorted
+    // 한 부위 탭(소울 · 모자 · 한벌옷 …)은 신규가 몇 개 안 되어 늘 맨 앞에 둔다(사용자 지시). 신규가 든 세트의 같은 부위 구성원도 함께 앞으로 — 세트가 갈리지 않게.
+    // 순서는 그대로 둔 채 앞뒤로만 나눈다. '전체' · '신규' · '즐겨찾기' 는 그대로
+    const newGrp = isMultiCat(activeCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
+    const isFresh = (it: ListItem) => newIds.has(it.id) || (it.setGroup != null && !!newGrp?.has(it.setGroup))
+    const list = newGrp ? [...grouped.filter(isFresh), ...grouped.filter((it) => !isFresh(it))] : grouped
     if (isEgg(deferredSearch)) return list.filter((it) => isEggItem(it.id))   // 이스터에그(lib/easterEgg)
     const match = nameMatcher(deferredSearch)
     if (!match) return list
@@ -790,7 +803,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (lq.gen == null) { const has = new Set(named); return [...named, ...hit.filter((it) => !has.has(it))] }
     const has = new Set(hit)
     return [...hit, ...named.filter((it) => !has.has(it))]
-  }, [activeListFull, deferredSearch, byGender, genderFilter, byKind, kindFilter, listSort, sortData, newIds])
+  }, [activeListFull, deferredSearch, byGender, genderFilter, byKind, kindFilter, listSort, sortData, newIds, activeCat])
 
   // AI 코디 검색 결과 — 백엔드가 준 id 를 슬롯 "원본(비폴딩)" 리스트에서 정확히 해석해 실제 ListItem 으로 보관.
   // 원본 해석이라 스프라이트/라벨/염색이 정확하고, 코디탭과 동일하게 ItemThumb 로 렌더된다.
