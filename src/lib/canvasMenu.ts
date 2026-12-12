@@ -200,8 +200,8 @@ export function openImageMenu (x: number, y: number, getBlob: ShotBlob, filename
     { label: '이미지 저장', onClick: async () => { const r = await saveImage(shot, nameOf); if (r !== 'cancel') flashToast(r === 'saved' ? '이미지를 저장했어요' : '이미지 저장에 실패했어요') } },
   ]
   // 만드는 데 몇 초 걸릴 수 있어 시작할 때 알린다
-  const saveGif = async (transparent: boolean) => { flashToast('움짤을 만들고 있어요'); const r = await saveImage(() => gif!.getBlob(transparent, k), nameOf, 'gif'); if (r !== 'cancel') flashToast(r === 'saved' ? '움짤을 저장했어요' : '움짤 저장에 실패했어요') }
-  if (gif) items.push({ label: '움짤 저장', onClick: () => saveGif(false) }, { label: '투명 움짤 저장', onClick: () => saveGif(true) })
+  const saveGif = async (transparent: boolean) => { flashToast('GIF를 만들고 있어요'); const r = await saveImage(() => gif!.getBlob(transparent, k), nameOf, 'gif'); if (r !== 'cancel') flashToast(r === 'saved' ? 'GIF를 저장했어요' : 'GIF 저장에 실패했어요') }
+  if (gif) items.push({ label: 'GIF 저장', onClick: () => saveGif(false) }, { label: '투명 GIF 저장', onClick: () => saveGif(true) })
   openCanvasMenu(x, y, items, { centered, head: scaleRow(!!centered, getBlob, k, (v) => { k = v; setSaveScale(v) }) })
 }
 

@@ -17,7 +17,7 @@ import { loadEffect, loadEffectIndex, loadMeta, loadParticle, loadParticleIndex,
 import { buildOverrides, type DyeState } from '@/lib/core/dye'
 import { MODEL_REF, canvasBitmap, computeModelPlacement, fitCanvas } from '@/lib/core/modelPlacement'
 import { placeParticles, shownSpots, spotsFor, stillSim, type ParticleDesc, type ParticleDraw } from '@/lib/core/particle'
-import { effectDraws, renderCharacter, type EffectDraw } from '@/lib/core/render'
+import { effectDraws, effectPeriods, renderCharacter, type EffectDraw } from '@/lib/core/render'
 import { androidInputs, androidView, loadAndroidParts } from '@/lib/core/android'
 import { modelShotBlob, scaledPng, type ModelShot } from '@/lib/canvasExport'
 import { bindImageMenu } from '@/lib/canvasMenu'
@@ -82,6 +82,36 @@ function Sprite({ item }: { item: ListItem }) {
         style={{ imageRendering: 'pixelated', display: 'block', transform: 'translateZ(0)', backfaceVisibility: 'hidden' }} />
     </div>
   )
+}
+
+// 소울 카드: 보이는 것은 대표 장(thumb) 한 장이고, 우클릭 · 길게 누르기 메뉴는 소울 이펙트를 다시 그려 만든다(사용자 지시 — 배율 · 복사 · 저장 · GIF).
+// 소울은 모두 움직이므로 GIF 둘을 늘 준다. 그림은 미리보기와 같은 이펙트 그리기(effectDraws — 소울 자리 pos 7 은 core 점)로, 몸 없이 이펙트만이다.
+// GIF 의 바탕은 이 카드의 바탕색이다(목록 카드에는 미리보기 같은 배경 장면이 없다). 효과 데이터는 메뉴를 쓸 때 처음 받는다.
+const SOUL_PT = { foot: { x: 0, y: 0 }, brow: { x: 0, y: 0 }, core: { x: 0, y: 0 } }
+function SoulThumb({ item }: { item: ListItem }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const shotAt = async (t: number): Promise<ModelShot | null> => { const em = await loadEffect(item.id).catch(() => null); return em ? { placed: [], effects: effectDraws(em, 'stand1', SOUL_PT, t) } : null }
+    const bg = () => { for (let n: HTMLElement | null = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c } return '#fff' }
+    return bindImageMenu(el, async (k) => { const s = await shotAt(0); return s ? modelShotBlob(s, k) : null }, `pinkbean-${item.name || item.id}`, {
+      getBlob: async (transparent, scale) => {
+        const em = await loadEffect(item.id).catch(() => null)
+        if (!em) return null
+        const { animatedGif } = await import('@/lib/gifExport')
+        const color = bg()
+        const draws = (t: number) => effectDraws(em, 'stand1', SOUL_PT, t)
+        return animatedGif({
+          periods: effectPeriods(em, 'stand1'),
+          sigAt: (t) => draws(t).map((e) => `${e.png},${Math.round(e.origin.x)},${Math.round(e.origin.y)}`).join(';'),
+          shotAt: (t) => ({ placed: [], effects: draws(t) }),
+          stage: { place: { box: { w: 960, h: 960 }, anchor: { x: 480, y: 480 } }, paint: async (g) => { g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); return false } },
+        }, transparent, scale)
+      },
+    })
+  }, [item.id, item.name])
+  return <div ref={ref} style={{ position: 'absolute', inset: 0 }}><Sprite item={{ ...item, icon: item.thumb }} /></div>
 }
 
 // 헤어 '아이템' 보기: 셀 짧은 변 기준 정사각 캔버스에 헤어 전 파츠를 몸 없이 합성(무염색 = 대표색).
@@ -398,7 +428,7 @@ export default function ItemThumb(props: {
 }) {
   if (props.mode !== 'sprite' && props.item.chatUi && props.chat) return <ChatThumb item={props.item} chat={props.chat} />
   // 소울: 마네킹 · 내 모델 보기는 몸 없이 이펙트의 대표 장 하나만(사용자 지시 — 머리 위 이펙트가 칸 위로 잘렸다). 아이템 보기는 소울 아이템 아이콘(icon)
-  if (props.mode !== 'sprite' && props.item.slot === 'soul' && props.item.thumb) return <Sprite item={{ ...props.item, icon: props.item.thumb }} />
+  if (props.mode !== 'sprite' && props.item.slot === 'soul' && props.item.thumb) return <SoulThumb item={props.item} />
   if (props.mode === 'sprite') return props.item.slot === 'hair' ? <HairSprite item={props.item} zmap={props.zmap} /> : <Sprite item={props.item} />
   return <ModelThumb item={props.item} gaze={props.gaze} ctxItems={props.ctxItems} ctxKey={props.ctxKey} override={props.override} ctxEffs={props.ctxEffs} pvEff={props.pvEff} zmap={props.zmap} smap={props.smap} skinHeadId={props.skinHeadId} ctxExpr={props.ctxExpr} faceMeta={props.faceMeta} dye={props.dye} ear={props.ear} weapon={props.weapon} isMy={props.isMy} stance={props.stance} ctxAction={props.ctxAction} dotOffsets={props.dotOffsets} fraction={props.fraction} fitW={props.fitW} zoomStep={props.zoomStep} />
 }
