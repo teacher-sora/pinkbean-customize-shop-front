@@ -62,7 +62,7 @@ export default function PlazaDetailBody({ post, mobile }: { post: PlazaPost; mob
           </span>
         )}
         <div className={styles.stage}>
-          {/* 그 글의 배경(Snapshot.bg — 올린 사람의 미리보기 배경, 직접 올린 그림은 '시스템'으로 올라온다). 담기지 않은 옛 글은 피팅룸. 캐릭터와 같은 도트 크기 · 발 자리 */}
+          {/* 그 글의 배경(Snapshot.bg — 올린 사람의 미리보기 배경, 직접 올린 그림은 '시스템'으로 올라온다). 담기지 않은 옛 글은 기본 배경(홈 버섯 집 — lib/stageBg DEFAULT_BG). 캐릭터와 같은 도트 크기 · 발 자리 */}
           <CardStageBg sel={post.snapshot.bg} fraction={DETAIL_FRACTION} />
           <SnapThumb snap={post.snapshot} fraction={DETAIL_FRACTION} priority={-1} />
         </div>
