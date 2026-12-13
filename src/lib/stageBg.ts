@@ -29,8 +29,8 @@ let cashOn: Promise<boolean> | null = null
 export const cashBgsOn = () => (cashOn ??= fetch(CASH_BGS[0].src, { method: 'HEAD' }).then((r) => r.ok).catch(() => false))
 export const STAGE_BG_MAX = 8
 const KEY = 'pb_stage_bg_v1'
-// 기본 배경 = 홈 버섯 집(사용자 지시 — 처음 오는 사람 · 꾸민 적 없는 프리셋 칸 · 배경이 담기지 않은 광장 글). 이미 저장된 프리셋 가운데 배경 값이 없는
-// 오래된 것은 그동안 보던 피팅룸 그대로다(ShopContext 의 `snap.bg ?? 'room'` — 그 프리셋 카드도 같다)
+// 기본 배경 = 홈 버섯 집(사용자 지시 — 처음 오는 사람 · 꾸민 적 없는 프리셋 칸(배경 값이 없는 옛 저장소의 칸 포함) · 배경이 담기지 않은 광장 글). 배경 값이 없는
+// 꾸민 옛 프리셋만 그동안 보던 피팅룸 그대로다(ShopContext 의 `snapBgOf` — 미리보기, 프리셋 카드, 비교 칸이 같은 규칙)
 export const DEFAULT_BG = 'home-mush'
 const DEFAULT: StageBg = { sel: DEFAULT_BG, images: [] }
 // 없는 값(지운 그림 · 오래된 값)은 기본 배경
