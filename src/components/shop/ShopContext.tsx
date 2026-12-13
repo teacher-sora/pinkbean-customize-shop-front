@@ -56,6 +56,13 @@ export type GenderFilter = 'all' | 'f' | 'm'
 const isMixSlot = (slot: string) => slot === 'hair' || slot === 'face'
 // 여러 부위를 합친 목록 필터(전체·신규·즐겨찾기) — 활성 슬롯이 없어 아이템 자신의 슬롯으로 판단한다.
 export const isMultiCat = (cat: string) => cat === 'all' || cat === 'new' || cat === 'fav'
+// 부위 순서로 줄 선 목록에서 세트를 부위 안에서만 모은다('전체' 기본순 — 부위를 넘어 모으면 D.Va 세트의 얼굴 · 라이딩까지 헤어 사이로 끌려왔다).
+// 명찰 · 말풍선처럼 순위가 같은 부위는 한 칸이다
+const groupWithinSlots = (list: ListItem[], rank: Map<string, number>): ListItem[] => {
+  const out: ListItem[] = []
+  for (let i = 0; i < list.length;) { const r = rank.get(list[i].slot); let j = i + 1; while (j < list.length && rank.get(list[j].slot) === r) j++; out.push(...groupSets(list.slice(i, j))); i = j }
+  return out
+}
 
 // 프리셋 스냅샷: 착용(slot→itemId) + 톤 + 염색 + 숨김. (공유 코드/영속에 이 형태 그대로 저장)
 // 프리셋에 저장하는 연출설정 일부(형상변이·귀·무기모션·이펙트토글·배율). 시선/액션/표정은 "보는 순간의 상태"라 저장 안 함.
@@ -791,7 +798,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     const favBase = activeCat === 'fav' && listSort === 'base'
     const filtered = byKind(byGender(activeListFull, genderFilter), kindFilter)
     const sorted = favBase ? filtered : sortItems(filtered, listSort, { ...sortData, newIds, slotRank: activeCat === 'all' ? allSlots : undefined })
-    const grouped = listSort !== 'popular' && !favBase ? groupSets(sorted) : sorted
+    // '전체' 기본순은 세트도 부위 안에서만 모은다(부위 순서가 먼저 — 사용자 지시)
+    const grouped = listSort === 'popular' || favBase ? sorted : activeCat === 'all' && listSort === 'base' ? groupWithinSlots(sorted, allSlots) : groupSets(sorted)
     // 한 부위 탭(소울 · 모자 · 한벌옷 …)은 신규가 몇 개 안 되어 늘 맨 앞에 둔다(사용자 지시). 신규가 든 세트의 같은 부위 구성원도 함께 앞으로 — 세트가 갈리지 않게.
     // 순서는 그대로 둔 채 앞뒤로만 나눈다. '전체' · '신규' · '즐겨찾기' 는 그대로
     const newGrp = isMultiCat(activeCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
