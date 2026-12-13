@@ -49,6 +49,15 @@ node .claude/skills/pinkbean-screencheck/scripts/shots.mjs http://localhost:3100
 
 - 크로미움 판이 안 맞아 `Executable doesn't exist` 가 나면(이 PC 에는 다른 playwright 가 깐 판이 있다) 스크립트가 공용 실행기(`scripts/browser.mjs`)로 깔린 판을 찾아 쓴다. 직접 playwright 를 쓰는 스크립트도 `import { launch, devices } from '<이 폴더>/scripts/browser.mjs'` 로 띄운다.
 
+## 목록 순서 검사
+
+`scripts/order.mjs` — 정렬(기본순 · 인기순 · 최신순)마다 '전체' 첫 쪽과 '즐겨찾기' 순서를 실제 화면에서 읽어 규칙과 대조한다(전체 첫 쪽은 헤어만, 즐겨찾기는 최근 등록이 앞). 즐겨찾기는 이 브라우저에만 남고 익명 로그인은 막으므로 운영에도 쓴다. **정렬 · 목록 순서를 고치면 dev 에 올린 뒤 이것을 돌려 실패 0 을 확인하고 운영에 올린다.** 왜: 기본순만 고쳐 올렸는데 사용자 화면은 최신순이 저장돼 있어 아무것도 고쳐지지 않았다. front 폴더에서:
+
+```
+node .claude/skills/pinkbean-screencheck/scripts/order.mjs                               # dev
+node .claude/skills/pinkbean-screencheck/scripts/order.mjs https://pinkbean-customize.com
+```
+
 ## 망 요청 · 캐시 재기
 
 `scripts/net.mjs` — 같은 주소를 망으로 두 번 이상 받은 것, 종류별 요청 수 · 바이트, 콘솔 오류, 원하면 한 주소 무리의 시간 순서. 읽기만 하므로 운영에도 쓴다. front 폴더에서:
