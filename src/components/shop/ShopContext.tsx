@@ -85,7 +85,7 @@ function rateSlotOf(text: string, equipped: Record<string, ListItem | null>): st
 }
 
 export type Snapshot = { equipped: Record<string, string>; tone: number; dyePalette: Record<string, PaletteParams>; dyeHsb: Record<string, HsbParams>; hidden: Record<string, boolean>; dotPos?: Record<string, DotOffsets>; dyeOff?: Record<string, boolean>; pv?: PvSnap; name?: string
-  bg?: string } // bg = 미리보기 배경(lib/stageBg 의 sel) — 프리셋마다 다르다(사용자 지시). 이 브라우저의 값이라 광장 · 공유에는 싣지 않는다. 없으면 피팅룸(배경이 담기기 전의 저장 프리셋), 빈 칸은 defaultSnapshot 의 홈 버섯 집
+  bg?: string } // bg = 미리보기 배경(lib/stageBg 의 sel) — 프리셋마다 다르다(사용자 지시). 이 브라우저의 값이라 광장 · 공유에는 싣지 않는다. 없을 때는 snapBgOf
 // 공유·광장에서 받은 코디는 메타 정보(연출·시선·액션·표정·배율)를 **전부 그 코디의 값**으로 가져온다.
 // 담겨 있지 않은 칸은 기본값이다 — 공유 코드는 기본값과 같은 칸을 아예 빼고 싣고(shareCode.minPv), 오래된 광장 글엔
 // 보기 설정이 없다. 빠진 칸을 '보던 화면의 값'으로 두면 3배로 보던 중에 가져온 코디가 3배로 저장돼
@@ -174,6 +174,9 @@ const snapCoreKey = (s: Snapshot) => canon({ e: s.equipped, t: s.tone, p: s.dyeP
 const DEFAULT_CORE_KEY = snapCoreKey(defaultSnapshot())
 // 사용자가 한 번이라도 꾸민 스냅샷인가(기본 코디 그대로면 false) — 광장 등록에서 올릴 프리셋만 추리는 데 쓴다.
 export const isCustomSnapshot = (s: Snapshot) => snapCoreKey(s) !== DEFAULT_CORE_KEY
+// 스냅샷의 미리보기 배경. 값이 없으면: 꾸민 적 없는 칸 = 기본 배경(홈 버섯 집 — 사용자 지시), 꾸민 프리셋 = 배경이 담기기 전부터 보던 피팅룸.
+// 왜: 프리셋 저장은 100칸을 모두 쓰므로, 배경이 담기기 전부터 쓰던 저장소에는 꾸민 적 없는 칸도 배경 값 없이 들어 있다(그 칸이 피팅룸으로 보였다)
+export const snapBgOf = (s: Snapshot): string => s.bg ?? (isCustomSnapshot(s) ? 'room' : DEFAULT_BG)
 // 대회 '같은 조합' 판정은 lib/plazaLook.ts(정규화·DB 안전망 규칙) + lib/plazaLookPixels.ts(결과 픽셀 비교) — DB 는 0009.
 // 예전 기본 코디(녹셀 헤어 (여) 00071400 · 밤의 레아 헤어 + 엘프 피부) 그대로 손대지 않은 저장 프리셋 → 지금 기본값(밤의 레아 헤어 + 뽀송 꽃잎 피부)으로 이관.
 // 조금이라도 바꾼 프리셋(다른 착용·염색·숨김·점 위치)은 사용자 코디라 건드리지 않는다.
@@ -657,6 +660,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
       setDotPos({ ...(snap.dotPos || {}) })
       setSelectedPreset(sel)
+      // 그 프리셋의 미리보기 배경(프리셋을 고를 때와 같다 — snapBgOf). 전역 배경 값은 마지막에 본 칸의 것이라, 옛 저장소에서는 꾸민 적 없는 칸에도 피팅룸이 남아 있다
+      setBgSel(stageSelOf(snapBgOf(snap))); setStageBg(snapBgOf(snap))
       setCmpSets(sets); setCmpBack(back) // 프리셋 저장소의 sel 은 비교 중에도 주인 프리셋이다(writePresetStore)
       // 연출설정 복원: 저장된 전역 pv 가 있으면 그대로(전체) 복원, 없으면(첫 로드/구유저) 선택 프리셋의 pv 서브셋으로.
       const savedPv = loadPv()
@@ -2029,7 +2034,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
     setDotPos({ ...(snap.dotPos || {}) })
     applyPvSnap(snap.pv)
-    setBgSel(stageSelOf(snap.bg ?? 'room')); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경(배경이 담기지 않은 오래된 저장 프리셋은 보던 피팅룸 그대로 — 빈 칸은 defaultSnapshot 의 기본 배경)
+    setBgSel(stageSelOf(snapBgOf(snap))); setStageBg(snapBgOf(snap)) // 그 프리셋의 미리보기 배경(snapBgOf)
     if (sel !== undefined) setSelectedPreset(sel)
     // 되돌리기/다시실행은 편집 중이던 아이템 선택(dyeTarget)을 유지(여전히 착용/스킨일 때) → 염색만 되돌아가고 선택은 유지.
     if (keepTarget) setDyeTarget((t) => (t && (t === 'skin' || eq[t]) ? t : null))
@@ -2052,7 +2057,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setDyePalette({ ...(snap.dyePalette || {}) }); setDyeHsb({ ...(snap.dyeHsb || {}) }); setDyeOff({ ...(snap.dyeOff || {}) }); setHidden({ ...(snap.hidden || {}) })
       setDotPos({ ...(snap.dotPos || {}) })
       applyPvSnap(keep === 'all' ? withView(snap.pv, pv) : keep === 'zoom' && snap.pv ? { ...snap.pv, zoom: pv.zoom } : snap.pv)
-      setBgSel(stageSelOf(snap.bg ?? 'room')); setStageBg(snap.bg ?? 'room') // 그 프리셋의 미리보기 배경
+      setBgSel(stageSelOf(snapBgOf(snap))); setStageBg(snapBgOf(snap)) // 그 프리셋의 미리보기 배경(snapBgOf)
       if (isCmpId(id) && cmpBack) setPresetData((d) => ({ ...d, [cmpBack]: snap })) // 고른 비교 칸 = 프리셋(자동 저장 주석)
       setDyeTarget(null); setSelectedPreset(id)
     }).catch(() => {})
@@ -2381,7 +2386,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     histExpect.current = j; histOf(e.sel).last = j
     // 코디·선택 프리셋이 그대로면(이름·연출만 되돌림) 기록 effect 가 돌지 않는다 → 기대값을 남겨 두지 않는다
     // (남아 있으면 나중에 같은 상태로 돌아온 진짜 변경을 기록하지 않고 삼킨다).
-    if (e.sel === selectedPreset && snapCoreKey(e.snap) === snapCoreKey(snapshot()) && (e.snap.bg ?? 'room') === bgSel) histExpect.current = null
+    if (e.sel === selectedPreset && snapCoreKey(e.snap) === snapCoreKey(snapshot()) && snapBgOf(e.snap) === bgSel) histExpect.current = null
     // 코디 + 선택 프리셋을 함께 복원. skipAutosave=false → 되돌린 코디가 그 프리셋에 저장된다(비교 칸의 기록은 늘 그 칸이 선택 프리셋이다).
     applySnapshot(e.snap, false, true, e.sel).catch(() => {})
     setHistVer((v) => v + 1)

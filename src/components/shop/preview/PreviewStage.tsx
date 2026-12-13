@@ -19,7 +19,7 @@ import { useHeroView } from '@/lib/heroView'
 import { useIsoLayoutEffect } from '@/lib/uiState'
 import PreviewModel from '../PreviewModel'
 import SnapThumb, { warmSnap } from '../SnapThumb'
-import { CMP_MAX, useShop, withView, type Snapshot } from '../ShopContext'
+import { CMP_MAX, snapBgOf, useShop, withView, type Snapshot } from '../ShopContext'
 import { IconAdd, IconCheck, IconDot } from '../ui/Icons'
 import preset from '../preset/preset.module.css'
 import { CmpDel } from './PreviewParts'
@@ -73,7 +73,7 @@ function Pane({ id, index, active, fraction, pos, slim, onPick }: { id: string; 
       className={clsx(styles.cmpPane, !active && styles.cmpPaneOff)} style={pos}>
       {/* 그림은 테두리 안쪽(1px)에만 — 어두운 배경이 둥근 모서리의 테두리 바깥으로 번져 보이지 않게 */}
       <div className={styles.cmpArt}>
-        {shown && <CardStageBg sel={shown.bg ?? 'room'} fraction={fraction} zoom={zoom} zoomMults={slim ? ZOOM_WORLD_M : undefined} floor={floor} />}
+        {shown && <CardStageBg sel={snapBgOf(shown)} fraction={fraction} zoom={zoom} zoomMults={slim ? ZOOM_WORLD_M : undefined} floor={floor} />}
         {/* 칭호 · 명찰 · 훈장 · 말풍선도 그 칸의 것으로(고른 칸의 미리보기와 같은 규칙 — 말풍선은 보낸 말이 있을 때만) */}
         {shown && <SnapThumb snap={shown} fraction={fraction} zoom={zoom} zoomMults={slim ? ZOOM_WORLD_M : undefined} margin={PREVIEW_MARGIN} view onFloor={onFloor} tagName={s.chatName} baseTag={s.chatOn && !!shown.pv?.baseTag}
           deco chatText={s.chatMsg ? s.chatMsg.text : null} defBalloon={s.chatDefault} />}
