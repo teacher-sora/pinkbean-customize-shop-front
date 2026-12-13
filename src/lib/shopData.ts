@@ -43,25 +43,24 @@ const BIG = /\s*\(L\)$/
 //    ★ 앞으로의 규칙(사용자 지시): 신규 아이템의 id 는 출시 순서가 아니다(옛 번호대를 다시 쓴다) — id 만으로는 최신을 알 수 없어 신규가 먼저다.
 //      시즌이 바뀌어 NEW 라벨이 떼어져도 그 시즌의 신규는 다른 아이템보다 앞이다(파서가 시즌마다 released.json 에 쌓는다 — parser ARCHITECTURE).
 //    여러 부위를 한 목록으로 볼 때(전체 · 즐겨찾기 · 신규) id 는 같은 부위 안에서만 비교한다 — 부위마다 번호대가 달라 섞으면 무기가 늘 먼저 온다. 부위 순서는 목록 그대로
-//  · slotRank(slot → 순위)를 주면('전체' 탭 — 사용자 지시) 어느 정렬이든 그 부위 순서(헤어 ~ 라이딩, 부위 줄 순서)가 먼저이고, 정렬은 부위 안에서만 따진다
+//  · slotRank(slot → 순위)를 주면(전체의 기본순 — 사용자 지시) 기본순은 그 부위 순서(헤어 ~ 라이딩, 부위 줄 순서)가 먼저이고, 라벨 칸 · 최신순은 부위 안에서만 따진다
 export type ListSort = 'base' | 'popular' | 'recent'
 const labelRank = (it: ListItem) => (it.label === 'master' ? 0 : it.label === 'special' ? 1 : it.isCash ? 2 : 3)
 export function sortItems (list: ListItem[], mode: ListSort, o: { counts?: Record<string, number>; released?: Map<string, number>; newIds?: Set<string>; slotRank?: Map<string, number> }): ListItem[] {
   if (list.length < 2) return list
   const at = new Map(list.map((it, i) => [it.id, i]))
-  const rk = o.slotRank
-  const bySlot = (a: ListItem, b: ListItem) => (rk ? (rk.get(a.slot) ?? Infinity) - (rk.get(b.slot) ?? Infinity) : 0)
   if (mode === 'popular') {
     const c = o.counts ?? {}
-    return [...list].sort((a, b) => bySlot(a, b) || (c[b.id] ?? 0) - (c[a.id] ?? 0) || at.get(a.id)! - at.get(b.id)!)
+    return [...list].sort((a, b) => (c[b.id] ?? 0) - (c[a.id] ?? 0) || at.get(a.id)! - at.get(b.id)!)
   }
   const season = (it: ListItem) => (o.newIds?.has(it.id) ? Infinity : o.released?.get(it.id) ?? 0)
   const slotAt = new Map<string, number>()
   for (const it of list) if (!slotAt.has(it.slot)) slotAt.set(it.slot, slotAt.size)
   const num = (it: ListItem) => parseInt(it.id, 10) || 0
   const base = mode === 'base'
+  const rk = o.slotRank, slotFirst = base && !!rk
   return [...list].sort((a, b) => {
-    { const d = bySlot(a, b); if (d) return d }
+    if (slotFirst) { const d = (rk.get(a.slot) ?? Infinity) - (rk.get(b.slot) ?? Infinity); if (d) return d }
     if (base) { const d = labelRank(a) - labelRank(b); if (d) return d }
     const sa = season(a), sb = season(b)
     if (sa !== sb) return sa < sb ? 1 : -1
