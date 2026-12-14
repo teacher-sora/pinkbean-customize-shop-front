@@ -70,9 +70,9 @@ const groupWithinSlots = (list: ListItem[], rank: Map<string, number>): ListItem
 //  · 코디에 속하는 연출(PV_LOOK_DEFAULT) = 형상변이·귀·무기모션·이펙트 3종. 저장되고 **카드에도 그대로 그려진다**.
 //  · 보기 설정(PV_VIEW_DEFAULT) = 시선·액션·표정·배율. **정보로만** 담아 프리셋을 쓸 때 화면에 되살리고, 카드에는 적용하지 않는다.
 // 보기 설정은 광장에 올릴 때 빠진다(lib/plazaLook.plazaSnapshot) → 없을 수 있고, 없으면 지금 보던 값을 유지한다.
-export type PvSnap = { form: string; ear: string; weapon: string; wEffect: boolean; cEffect: boolean; capEffect: boolean; mlFx?: boolean; floatFx?: boolean; baseTag?: boolean // mlFx = 마라벨 무기의 안개 · 반짝임 파티클(없으면 켜짐), floatFx = 부유 아이템의 둥둥 뜨기(없으면 켜짐), baseTag = 명찰 반지가 없을 때 기본 명찰(없으면 꺼짐)
+export type PvSnap = { form: string; ear: string; weapon: string; wEffect: boolean; cEffect: boolean; capEffect: boolean; mlFx?: boolean; floatFx?: boolean; baseTag?: boolean // mlFx = 마라벨 무기의 안개 · 반짝임 파티클(없으면 꺼짐), floatFx = 부유 아이템의 둥둥 뜨기(없으면 켜짐), baseTag = 명찰 반지가 없을 때 기본 명찰(없으면 꺼짐)
   gaze?: string; action?: string; frame?: number; expr?: string; zoom?: number }
-export const PV_LOOK_DEFAULT = { form: 'none', ear: 'humanEar', weapon: 'basic', wEffect: true, cEffect: true, capEffect: true, mlFx: true, floatFx: true, baseTag: false }
+export const PV_LOOK_DEFAULT = { form: 'none', ear: 'humanEar', weapon: 'basic', wEffect: true, cEffect: true, capEffect: true, mlFx: false, floatFx: true, baseTag: false }
 export const PV_VIEW_DEFAULT = { gaze: 'left', action: 'basic', frame: -1, expr: 'default', zoom: 2 }
 export const PV_SNAP_DEFAULT: PvSnap = { ...PV_LOOK_DEFAULT, ...PV_VIEW_DEFAULT }
 // 점(애교점) 위치 오프셋: 레이어이름(accessoryEye/accessoryEye2) → 월드 오프셋. 사소한 변경점/쩜 전용.
@@ -162,7 +162,7 @@ const histKey = (snap: Snapshot, sel: string | null, names?: Record<string, stri
 // 시선·액션·표정·fps 는 스냅샷에 담기지 않지만, 초기화는 **이것까지 전부** 되돌린다.
 const PV_DEFAULT: Pv = {
   action: 'basic', frame: -1, weapon: 'basic', expr: 'default', ear: 'humanEar', form: 'none',
-  gaze: 'left', wEffect: true, cEffect: true, capEffect: true, mlFx: true, floatFx: true, baseTag: false, fps: 12, zoom: 2,
+  gaze: 'left', wEffect: true, cEffect: true, capEffect: true, mlFx: false, floatFx: true, baseTag: false, fps: 12, zoom: 2,
 }
 const defaultSnapshot = (): Snapshot => ({
   equipped: Object.fromEntries(Object.entries(DEFAULT_EQUIP).map(([slot, it]) => [slot, it.id])),
@@ -2022,7 +2022,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const pvFromSnap = (prev: Pv, v?: PvSnap): Pv => {
     const s = v ?? PV_LOOK_DEFAULT
     return { ...prev,
-      form: s.form, ear: s.ear, weapon: s.weapon, wEffect: s.wEffect, cEffect: s.cEffect, capEffect: s.capEffect ?? true, mlFx: s.mlFx ?? true, floatFx: s.floatFx ?? true, baseTag: s.baseTag ?? false,
+      form: s.form, ear: s.ear, weapon: s.weapon, wEffect: s.wEffect, cEffect: s.cEffect, capEffect: s.capEffect ?? true, mlFx: s.mlFx ?? false, floatFx: s.floatFx ?? true, baseTag: s.baseTag ?? false,
       gaze: v?.gaze ?? prev.gaze, action: v?.action ?? prev.action, frame: v?.frame ?? (v?.action != null ? -1 : prev.frame), expr: v?.expr != null ? knownExpr(v.expr) : prev.expr, zoom: v?.zoom ?? prev.zoom }
   }
   const applyPvSnap = (v?: PvSnap) => setPvState((prev) => pvFromSnap(prev, v))
