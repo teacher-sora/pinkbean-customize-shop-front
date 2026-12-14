@@ -34,7 +34,7 @@ import { plazaSnapshot } from '@/lib/plazaLook'
 import { safeBubbles } from '@/lib/safeText'
 import { presetFileName } from '@/lib/canvasExport'
 import { recordVisit } from '@/lib/visit'
-import { type ListSort, sortItems, CAT_TO_SLOT, aiScopeOf, CHAT_CATS, CHAT_DEFAULT_BALLOON, CHAT_FILES, CHAT_INFO_CATS, CHAT_NEW_FILE, CHAT_NAME_FALLBACK, CHAT_SHOW_MS, CHAT_TAB, type ChatMsg, DEFAULT_EQUIP, defaultPresetName, isDefaultPresetName, DEFAULT_TONE, DOT_MOVER_IDS, ELF_TONE, EQUIP_SLOTS, viewTone, SLOT_TO_CAT, THUMB_VIEW, filterKind, MOBILE_GRID, buildView, fixedExpr, foldList, slotFile } from '@/lib/shopData'
+import { type ListSort, sortItems, CAT_TO_SLOT, aiScopeOf, withGenderWord, CHAT_CATS, CHAT_DEFAULT_BALLOON, CHAT_FILES, CHAT_INFO_CATS, CHAT_NEW_FILE, CHAT_NAME_FALLBACK, CHAT_SHOW_MS, CHAT_TAB, type ChatMsg, DEFAULT_EQUIP, defaultPresetName, isDefaultPresetName, DEFAULT_TONE, DOT_MOVER_IDS, ELF_TONE, EQUIP_SLOTS, viewTone, SLOT_TO_CAT, THUMB_VIEW, filterKind, MOBILE_GRID, buildView, fixedExpr, foldList, slotFile } from '@/lib/shopData'
 import { animaOnce, composePeek, composeSnapshotCached, preloadSnapshot, presetCard, snapKey } from '@/lib/core/snapRender'
 import { warmItem, warmLook } from '@/lib/core/warm'
 import { loadLookPixels, pickBySprite } from '@/lib/lookMatch'
@@ -70,9 +70,9 @@ const groupWithinSlots = (list: ListItem[], rank: Map<string, number>): ListItem
 //  · 코디에 속하는 연출(PV_LOOK_DEFAULT) = 형상변이·귀·무기모션·이펙트 3종. 저장되고 **카드에도 그대로 그려진다**.
 //  · 보기 설정(PV_VIEW_DEFAULT) = 시선·액션·표정·배율. **정보로만** 담아 프리셋을 쓸 때 화면에 되살리고, 카드에는 적용하지 않는다.
 // 보기 설정은 광장에 올릴 때 빠진다(lib/plazaLook.plazaSnapshot) → 없을 수 있고, 없으면 지금 보던 값을 유지한다.
-export type PvSnap = { form: string; ear: string; weapon: string; wEffect: boolean; cEffect: boolean; capEffect: boolean; mlFx?: boolean; floatFx?: boolean; baseTag?: boolean // mlFx = 마라벨 무기의 안개 · 반짝임 파티클(없으면 켜짐), floatFx = 부유 아이템의 둥둥 뜨기(없으면 켜짐), baseTag = 명찰 반지가 없을 때 기본 명찰(없으면 꺼짐)
+export type PvSnap = { form: string; ear: string; weapon: string; wEffect: boolean; cEffect: boolean; capEffect: boolean; mlFx?: boolean; floatFx?: boolean; baseTag?: boolean // mlFx = 마라벨 무기의 안개 · 반짝임 파티클(없으면 꺼짐), floatFx = 부유 아이템의 둥둥 뜨기(없으면 켜짐), baseTag = 명찰 반지가 없을 때 기본 명찰(없으면 꺼짐)
   gaze?: string; action?: string; frame?: number; expr?: string; zoom?: number }
-export const PV_LOOK_DEFAULT = { form: 'none', ear: 'humanEar', weapon: 'basic', wEffect: true, cEffect: true, capEffect: true, mlFx: true, floatFx: true, baseTag: false }
+export const PV_LOOK_DEFAULT = { form: 'none', ear: 'humanEar', weapon: 'basic', wEffect: true, cEffect: true, capEffect: true, mlFx: false, floatFx: true, baseTag: false }
 export const PV_VIEW_DEFAULT = { gaze: 'left', action: 'basic', frame: -1, expr: 'default', zoom: 2 }
 export const PV_SNAP_DEFAULT: PvSnap = { ...PV_LOOK_DEFAULT, ...PV_VIEW_DEFAULT }
 // 점(애교점) 위치 오프셋: 레이어이름(accessoryEye/accessoryEye2) → 월드 오프셋. 사소한 변경점/쩜 전용.
@@ -162,7 +162,7 @@ const histKey = (snap: Snapshot, sel: string | null, names?: Record<string, stri
 // 시선·액션·표정·fps 는 스냅샷에 담기지 않지만, 초기화는 **이것까지 전부** 되돌린다.
 const PV_DEFAULT: Pv = {
   action: 'basic', frame: -1, weapon: 'basic', expr: 'default', ear: 'humanEar', form: 'none',
-  gaze: 'left', wEffect: true, cEffect: true, capEffect: true, mlFx: true, floatFx: true, baseTag: false, fps: 12, zoom: 2,
+  gaze: 'left', wEffect: true, cEffect: true, capEffect: true, mlFx: false, floatFx: true, baseTag: false, fps: 12, zoom: 2,
 }
 const defaultSnapshot = (): Snapshot => ({
   equipped: Object.fromEntries(Object.entries(DEFAULT_EQUIP).map(([slot, it]) => [slot, it.id])),
@@ -827,6 +827,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [searchResults, setSearchResults] = useState<ListItem[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchScope, setSearchScope] = useState<string | null>(null) // 지금 결과를 찾은 부위(null = 전체) — runSearch
+  const [searchGender, setSearchGender] = useState<GenderFilter>('all') // 지금 결과를 찾은 성별 — runSearch
 
   // ── 보던 자리 기억(새로고침까지만) ──
   // 실수로 새로고침해도 부위·검색어·페이지를 잃지 않는다(탭은 주소가 기억한다). 탭을 닫고 다시 들어오면
@@ -844,6 +845,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (typeof u.searchQuery === 'string') setSearchQuery(u.searchQuery)
     if (Array.isArray(u.searchResults)) setSearchResults(u.searchResults)
     if (typeof u.searchScope === 'string') setSearchScope(u.searchScope)
+    if (u.searchGender === 'f' || u.searchGender === 'm') setSearchGender(u.searchGender)
     if (u.plazaFilter && PLAZA_FILTERS.some((f: { id: string }) => f.id === u.plazaFilter)) setPlazaFilter(u.plazaFilter as PlazaFilter)
     if (typeof u.plazaQ === 'string') setPlazaQState(u.plazaQ)
     if (lookbookIdOf(window.location.pathname)) setPlazaFilter('combo') // 아이템 코디 룩북 주소(/lookbook/<id>)는 광장의 코디 룩북으로 연다
@@ -864,9 +866,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (!uiReady) return
     writeUiSession({
       activeCat, search, pageByCat, plazaFilter, plazaQ,
-      aiQ, searchQuery, searchScope, searchResults: searchResults.slice(0, SEARCH_KEEP),
+      aiQ, searchQuery, searchScope, searchGender, searchResults: searchResults.slice(0, SEARCH_KEEP),
     })
-  }, [uiReady, activeCat, search, pageByCat, plazaFilter, plazaQ, aiQ, searchQuery, searchScope, searchResults])
+  }, [uiReady, activeCat, search, pageByCat, plazaFilter, plazaQ, aiQ, searchQuery, searchScope, searchGender, searchResults])
   useEffect(() => { if (uiReady) writeUiPref({ plazaSort, listDir, listMode, listZoom, listSort, ...(presetDir ? { presetDir } : {}) }) }, [uiReady, plazaSort, listDir, listMode, listZoom, listSort, presetDir])
   const [rateResult, setRateResult] = useState<{ lines: RateLine[]; nonce: number } | null>(null) // 코디 평가(핑크빈이 하는 말)
   // 평가는 **눌러 받은 그 한 번만** 나온다(광장처럼 미리보기가 없는 탭에
@@ -913,15 +915,20 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   skinListRef.current = skinList
   // 검색할 부위(scope): 고른 부위가 서버가 찾는 한 부위면 그 부위 안에서 찾는다('눈' + 헤어 = 눈을 가리는 헤어, 사용자 지시).
   // 여러 부위를 묶은 탭(전체 · 신규 · 즐겨찾기 · 명찰/말풍선)과 서버가 찾지 않는 부위는 전체로 찾고 화면에서 거른다(searchResultsView).
-  // 받은 결과는 (검색어, 부위)마다 기억해 두어 같은 부위로 돌아오면 다시 묻지 않는다. 늦게 온 옛 응답은 버린다(searchSeq).
+  // 보기 설정의 성별을 골라 두었으면 검색어 끝에 '여자' / '남자' 를 붙여 묻는다(사용자 지시) — 서버가 그 낱말을 성별 조건으로 떼어
+  // 그 성별 + 공용만 돌려준다(back detect_gender). 검색어에 이미 성별 낱말이 있으면 쓴 대로 둔다. 검색 칸의 글은 바꾸지 않는다.
+  // 받은 결과는 (검색어, 부위, 성별)마다 기억해 두어 같은 조건으로 돌아오면 다시 묻지 않는다. 늦게 온 옛 응답은 버린다(searchSeq).
   const searchCache = useRef(new Map<string, ListItem[]>())
   const searchSeq = useRef(0)
-  const runSearch = useCallback(async (query: string, scope: string | null = aiScopeOf(activeCatRef.current)) => {
+  const genderFilterRef = useRef(genderFilter)
+  genderFilterRef.current = genderFilter
+  const runSearch = useCallback(async (query: string, scope: string | null = aiScopeOf(activeCatRef.current), gender: GenderFilter = genderFilterRef.current) => {
     const t = query.trim(); if (!t) return
     const seq = ++searchSeq.current
-    setSearchQuery(t); setSearchScope(scope)
+    setSearchQuery(t); setSearchScope(scope); setSearchGender(gender)
     setPageByCat((s) => dropPages(s, 'search:'))
-    const key = `${t}\n${scope ?? ''}`
+    const q = withGenderWord(t, gender)
+    const key = `${q}\n${scope ?? ''}`
     const hit = searchCache.current.get(key)
     if (hit) { setSearchResults(hit); setSearchLoading(false); return }
     setSearchLoading(true); setSearchResults([])
@@ -934,7 +941,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       } else {
         const res = await fetch(`${backApi()}/search`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: t, slot: scope, topK: 100 }),
+          body: JSON.stringify({ query: q, slot: scope, topK: 100 }),
         })
         const data = await res.json()
         const hits: { id: string; slot: string }[] = data.results || []
@@ -951,12 +958,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (seq !== searchSeq.current) return
     setSearchResults(list); setSearchLoading(false)
   }, [loadSlotRaw])
-  // AI 코디 검색 탭에서 부위를 바꾸면 그 부위로 다시 찾는다(받아 둔 것이 있으면 바로 바뀐다).
+  // AI 코디 검색 탭에서 부위나 성별을 바꾸면 그 조건으로 다시 찾는다(받아 둔 것이 있으면 바로 바뀐다).
   useEffect(() => {
     if (!uiReady || primary !== 'search' || !searchQuery) return
     const scope = aiScopeOf(activeCat)
-    if (scope !== searchScope) void runSearch(searchQuery, scope)
-  }, [uiReady, primary, activeCat, searchQuery, searchScope, runSearch])
+    if (scope !== searchScope || genderFilter !== searchGender) void runSearch(searchQuery, scope, genderFilter)
+  }, [uiReady, primary, activeCat, genderFilter, searchQuery, searchScope, searchGender, runSearch])
 
   // ── 반응형 그리드: 뷰포트를 측정해 카드 비율(PC 6×3 ≈ 1.34)에 가장 가까운 열·행 조합을 고른다 ──
   const bp = useBreakpoint()
@@ -2022,7 +2029,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const pvFromSnap = (prev: Pv, v?: PvSnap): Pv => {
     const s = v ?? PV_LOOK_DEFAULT
     return { ...prev,
-      form: s.form, ear: s.ear, weapon: s.weapon, wEffect: s.wEffect, cEffect: s.cEffect, capEffect: s.capEffect ?? true, mlFx: s.mlFx ?? true, floatFx: s.floatFx ?? true, baseTag: s.baseTag ?? false,
+      form: s.form, ear: s.ear, weapon: s.weapon, wEffect: s.wEffect, cEffect: s.cEffect, capEffect: s.capEffect ?? true, mlFx: s.mlFx ?? false, floatFx: s.floatFx ?? true, baseTag: s.baseTag ?? false,
       gaze: v?.gaze ?? prev.gaze, action: v?.action ?? prev.action, frame: v?.frame ?? (v?.action != null ? -1 : prev.frame), expr: v?.expr != null ? knownExpr(v.expr) : prev.expr, zoom: v?.zoom ?? prev.zoom }
   }
   const applyPvSnap = (v?: PvSnap) => setPvState((prev) => pvFromSnap(prev, v))

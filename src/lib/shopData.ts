@@ -100,6 +100,11 @@ export const SLOT_TO_CAT: Record<string, string> = {
 // AI 코디 검색 서버가 찾는 부위(back app.py 의 CAPTION_SLOTS 와 같아야 한다 — 캡션이 있는 부위만 찾는다).
 const AI_SEARCH_SLOTS = new Set(['hair', 'face', 'cap', 'faceAcc', 'eyeAcc', 'coat', 'longcoat', 'pants', 'shoes', 'glove', 'cape', 'weapon', 'nameTag', 'chatBalloon'])
 // 고른 부위 탭 → AI 검색을 가둘 부위. 한 부위이고 서버가 찾는 부위일 때만, 아니면 null(전체에서 찾는다).
+// AI 코디 검색의 성별 보정 — 보기 설정의 성별을 검색어 끝 낱말로 싣는다. 낱말은 back detect_gender 의 목록과 같아야 한다
+// (서버가 그 낱말을 떼어 성별 조건으로 쓴다). 이미 성별 낱말이 있으면 쓴 대로 둔다.
+const AI_FEMALE = ['여자', '여성', '여캐', '여아', '소녀', '걸즈'], AI_MALE = ['남자', '남성', '남캐', '남아', '소년']
+export const withGenderWord = (q: string, g: 'all' | 'f' | 'm'): string =>
+  g === 'all' || [...AI_FEMALE, ...AI_MALE].some((w) => q.includes(w)) ? q : `${q} ${g === 'f' ? '여자' : '남자'}`
 export const aiScopeOf = (cat: string): string | null => { const sl = CAT_TO_SLOT[cat]; return sl && AI_SEARCH_SLOTS.has(sl) ? sl : null }
 // 실제 착용 슬롯(합성 대상). skin 은 톤이라 별도.
 export const EQUIP_SLOTS = [

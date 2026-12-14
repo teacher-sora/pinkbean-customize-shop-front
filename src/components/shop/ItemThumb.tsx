@@ -235,7 +235,7 @@ interface ModelProps {
 }
 function ModelThumb({ item, gaze, ctxItems, ctxKey, zmap, smap, skinHeadId, override, ctxEffs, pvEff, ctxExpr, faceMeta, dye, ear, weapon, stance, ctxAction, dotOffsets, fraction = CARD_FRACTION, fitW, zoomStep = 0 }: ModelProps) {
   // 합성 입력 전부(아래 합성 effect 의 의존과 같다) — 같으면 기억해 둔 그림을 쓴다
-  const mkey = [item.id, ctxKey, skinHeadId, gaze, item.fixedEmotion || ctxExpr, ear, weapon, stance, ctxAction, oid(ctxEffs), pvEff ? `${+pvEff.wEffect}${+pvEff.cEffect}${+(pvEff.mlFx !== false)}` : "", oid(faceMeta), oid(override), oid(dotOffsets)].join('|')
+  const mkey = [item.id, ctxKey, skinHeadId, gaze, item.fixedEmotion || ctxExpr, ear, weapon, stance, ctxAction, oid(ctxEffs), pvEff ? `${+pvEff.wEffect}${+pvEff.cEffect}${+(pvEff.mlFx === true)}` : "", oid(faceMeta), oid(override), oid(dotOffsets)].join('|')
   const [placed, setPlaced] = useState<PlacedLayer[] | null>(() => modelDone.get(mkey)?.placed ?? null)
   const [effs, setEffs] = useState<EffectDraw[]>(() => modelDone.get(mkey)?.effs ?? [])
   const [parts, setParts] = useState<ParticleDraw[]>(() => modelDone.get(mkey)?.parts ?? [])
