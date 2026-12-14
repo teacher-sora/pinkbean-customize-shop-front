@@ -25,6 +25,7 @@ export type UiSession = {
   aiQ?: string
   searchQuery?: string | null
   searchScope?: string | null // 결과를 찾은 부위(null = 전체) — 되살린 뒤 같은 부위면 다시 묻지 않는다
+  searchGender?: string // 결과를 찾은 성별(all · f · m) — 같은 성별이면 다시 묻지 않는다
   searchResults?: ListItem[]
   // 아래 둘은 코디 광장이 있는 배포에서만 쓴다(main 에는 광장이 없어 저장되지 않는다).
   plazaFilter?: string
