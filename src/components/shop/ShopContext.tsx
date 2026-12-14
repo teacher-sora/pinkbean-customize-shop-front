@@ -34,7 +34,7 @@ import { plazaSnapshot } from '@/lib/plazaLook'
 import { safeBubbles } from '@/lib/safeText'
 import { presetFileName } from '@/lib/canvasExport'
 import { recordVisit } from '@/lib/visit'
-import { type ListSort, sortItems, CAT_TO_SLOT, CHAT_CATS, CHAT_DEFAULT_BALLOON, CHAT_FILES, CHAT_INFO_CATS, CHAT_NEW_FILE, CHAT_NAME_FALLBACK, CHAT_SHOW_MS, CHAT_TAB, type ChatMsg, DEFAULT_EQUIP, defaultPresetName, isDefaultPresetName, DEFAULT_TONE, DOT_MOVER_IDS, ELF_TONE, EQUIP_SLOTS, viewTone, SLOT_TO_CAT, THUMB_VIEW, filterKind, MOBILE_GRID, buildView, fixedExpr, foldList, slotFile } from '@/lib/shopData'
+import { type ListSort, sortItems, CAT_TO_SLOT, aiScopeOf, CHAT_CATS, CHAT_DEFAULT_BALLOON, CHAT_FILES, CHAT_INFO_CATS, CHAT_NEW_FILE, CHAT_NAME_FALLBACK, CHAT_SHOW_MS, CHAT_TAB, type ChatMsg, DEFAULT_EQUIP, defaultPresetName, isDefaultPresetName, DEFAULT_TONE, DOT_MOVER_IDS, ELF_TONE, EQUIP_SLOTS, viewTone, SLOT_TO_CAT, THUMB_VIEW, filterKind, MOBILE_GRID, buildView, fixedExpr, foldList, slotFile } from '@/lib/shopData'
 import { animaOnce, composePeek, composeSnapshotCached, preloadSnapshot, presetCard, snapKey } from '@/lib/core/snapRender'
 import { warmItem, warmLook } from '@/lib/core/warm'
 import { loadLookPixels, pickBySprite } from '@/lib/lookMatch'
@@ -826,6 +826,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // 원본 해석이라 스프라이트/라벨/염색이 정확하고, 코디탭과 동일하게 ItemThumb 로 렌더된다.
   const [searchResults, setSearchResults] = useState<ListItem[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
+  const [searchScope, setSearchScope] = useState<string | null>(null) // 지금 결과를 찾은 부위(null = 전체) — runSearch
 
   // ── 보던 자리 기억(새로고침까지만) ──
   // 실수로 새로고침해도 부위·검색어·페이지를 잃지 않는다(탭은 주소가 기억한다). 탭을 닫고 다시 들어오면
@@ -842,6 +843,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (typeof u.aiQ === 'string') setAiQ(u.aiQ)
     if (typeof u.searchQuery === 'string') setSearchQuery(u.searchQuery)
     if (Array.isArray(u.searchResults)) setSearchResults(u.searchResults)
+    if (typeof u.searchScope === 'string') setSearchScope(u.searchScope)
     if (u.plazaFilter && PLAZA_FILTERS.some((f: { id: string }) => f.id === u.plazaFilter)) setPlazaFilter(u.plazaFilter as PlazaFilter)
     if (typeof u.plazaQ === 'string') setPlazaQState(u.plazaQ)
     if (lookbookIdOf(window.location.pathname)) setPlazaFilter('combo') // 아이템 코디 룩북 주소(/lookbook/<id>)는 광장의 코디 룩북으로 연다
@@ -862,9 +864,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (!uiReady) return
     writeUiSession({
       activeCat, search, pageByCat, plazaFilter, plazaQ,
-      aiQ, searchQuery, searchResults: searchResults.slice(0, SEARCH_KEEP),
+      aiQ, searchQuery, searchScope, searchResults: searchResults.slice(0, SEARCH_KEEP),
     })
-  }, [uiReady, activeCat, search, pageByCat, plazaFilter, plazaQ, aiQ, searchQuery, searchResults])
+  }, [uiReady, activeCat, search, pageByCat, plazaFilter, plazaQ, aiQ, searchQuery, searchScope, searchResults])
   useEffect(() => { if (uiReady) writeUiPref({ plazaSort, listDir, listMode, listZoom, listSort, ...(presetDir ? { presetDir } : {}) }) }, [uiReady, plazaSort, listDir, listMode, listZoom, listSort, presetDir])
   const [rateResult, setRateResult] = useState<{ lines: RateLine[]; nonce: number } | null>(null) // 코디 평가(핑크빈이 하는 말)
   // 평가는 **눌러 받은 그 한 번만** 나온다(광장처럼 미리보기가 없는 탭에
@@ -909,33 +911,52 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   activeCatRef.current = activeCat
   const skinListRef = useRef(skinList)
   skinListRef.current = skinList
-  const runSearch = useCallback(async (query: string) => {
+  // 검색할 부위(scope): 고른 부위가 서버가 찾는 한 부위면 그 부위 안에서 찾는다('눈' + 헤어 = 눈을 가리는 헤어, 사용자 지시).
+  // 여러 부위를 묶은 탭(전체 · 신규 · 즐겨찾기 · 명찰/말풍선)과 서버가 찾지 않는 부위는 전체로 찾고 화면에서 거른다(searchResultsView).
+  // 받은 결과는 (검색어, 부위)마다 기억해 두어 같은 부위로 돌아오면 다시 묻지 않는다. 늦게 온 옛 응답은 버린다(searchSeq).
+  const searchCache = useRef(new Map<string, ListItem[]>())
+  const searchSeq = useRef(0)
+  const runSearch = useCallback(async (query: string, scope: string | null = aiScopeOf(activeCatRef.current)) => {
     const t = query.trim(); if (!t) return
-    setSearchQuery(t); setSearchLoading(true); setSearchResults([])
+    const seq = ++searchSeq.current
+    setSearchQuery(t); setSearchScope(scope)
     setPageByCat((s) => dropPages(s, 'search:'))
+    const key = `${t}\n${scope ?? ''}`
+    const hit = searchCache.current.get(key)
+    if (hit) { setSearchResults(hit); setSearchLoading(false); return }
+    setSearchLoading(true); setSearchResults([])
+    let list: ListItem[] = []
     try {
       if (isEgg(t)) {
         // 이스터에그(lib/easterEgg): 서버에 묻지 않고 정해진 아이템만 돌려준다
         const got = await Promise.all(EGG_ITEMS.map(async (e) => (e.slot === 'skin' ? skinListRef.current : await loadSlotRaw(e.slot)).find((it) => it.id === e.id)))
-        setSearchResults(got.filter((x): x is ListItem => !!x))
-        return
+        list = got.filter((x): x is ListItem => !!x)
+      } else {
+        const res = await fetch(`${backApi()}/search`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: t, slot: scope, topK: 100 }),
+        })
+        const data = await res.json()
+        const hits: { id: string; slot: string }[] = data.results || []
+        const slots = Array.from(new Set(hits.map((h) => h.slot)))
+        const raws = new Map(await Promise.all(slots.map(async (sl) => [sl, await loadSlotRaw(sl)] as const)))
+        const maps = new Map([...raws].map(([sl, raw]) => [sl, new Map(raw.map((it) => [it.id, it]))] as const))
+        // 복제 묶음은 원본으로 바꾸고, 그래서 겹친 것은 한 번만 낸다.
+        const seen = new Set<string>()
+        list = hits.map((h) => { const it = maps.get(h.slot)?.get(h.id); return it && toOriginal(raws.get(h.slot) || [], it) })
+          .filter((x): x is ListItem => !!x && !seen.has(x.id) && !!seen.add(x.id))
+        searchCache.current.set(key, list) // 실패는 기억하지 않는다
       }
-      const res = await fetch(`${backApi()}/search`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: t, slot: null, topK: 100 }),
-      })
-      const data = await res.json()
-      const hits: { id: string; slot: string }[] = data.results || []
-      const slots = Array.from(new Set(hits.map((h) => h.slot)))
-      const raws = new Map(await Promise.all(slots.map(async (sl) => [sl, await loadSlotRaw(sl)] as const)))
-      const maps = new Map([...raws].map(([sl, raw]) => [sl, new Map(raw.map((it) => [it.id, it]))] as const))
-      // 복제 묶음은 원본으로 바꾸고, 그래서 겹친 것은 한 번만 낸다.
-      const seen = new Set<string>()
-      const list = hits.map((h) => { const it = maps.get(h.slot)?.get(h.id); return it && toOriginal(raws.get(h.slot) || [], it) })
-        .filter((x): x is ListItem => !!x && !seen.has(x.id) && !!seen.add(x.id))
-      setSearchResults(list)
-    } catch { setSearchResults([]) } finally { setSearchLoading(false) }
+    } catch { list = [] }
+    if (seq !== searchSeq.current) return
+    setSearchResults(list); setSearchLoading(false)
   }, [loadSlotRaw])
+  // AI 코디 검색 탭에서 부위를 바꾸면 그 부위로 다시 찾는다(받아 둔 것이 있으면 바로 바뀐다).
+  useEffect(() => {
+    if (!uiReady || primary !== 'search' || !searchQuery) return
+    const scope = aiScopeOf(activeCat)
+    if (scope !== searchScope) void runSearch(searchQuery, scope)
+  }, [uiReady, primary, activeCat, searchQuery, searchScope, runSearch])
 
   // ── 반응형 그리드: 뷰포트를 측정해 카드 비율(PC 6×3 ≈ 1.34)에 가장 가까운 열·행 조합을 고른다 ──
   const bp = useBreakpoint()

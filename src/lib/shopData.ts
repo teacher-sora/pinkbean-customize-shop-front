@@ -97,6 +97,10 @@ export const SLOT_TO_CAT: Record<string, string> = {
   ...Object.fromEntries(Object.entries(CAT_TO_SLOT).map(([c, s]) => [s, c])),
   nameTag: 'chatring', chatBalloon: 'chatring', // 명찰 · 말풍선 아이템은 한 탭에서 고른다
 }
+// AI 코디 검색 서버가 찾는 부위(back app.py 의 CAPTION_SLOTS 와 같아야 한다 — 캡션이 있는 부위만 찾는다).
+const AI_SEARCH_SLOTS = new Set(['hair', 'face', 'cap', 'faceAcc', 'eyeAcc', 'coat', 'longcoat', 'pants', 'shoes', 'glove', 'cape', 'weapon', 'nameTag', 'chatBalloon'])
+// 고른 부위 탭 → AI 검색을 가둘 부위. 한 부위이고 서버가 찾는 부위일 때만, 아니면 null(전체에서 찾는다).
+export const aiScopeOf = (cat: string): string | null => { const sl = CAT_TO_SLOT[cat]; return sl && AI_SEARCH_SLOTS.has(sl) ? sl : null }
 // 실제 착용 슬롯(합성 대상). skin 은 톤이라 별도.
 export const EQUIP_SLOTS = [
   'hair', 'face', 'cap', 'faceAcc', 'eyeAcc', 'earring',
