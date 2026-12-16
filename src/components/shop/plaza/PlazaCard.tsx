@@ -47,11 +47,17 @@ export default function PlazaCard({ post, mobile, priority = 0 }: { post: PlazaP
           {post.contest && (
             <span className={clsx(styles.contestNo, mobile && styles.contestNoM)} title={`${fullDate(post.createdAt)} 등록`}>{shortDate(post.createdAt)}</span>
           )}
-          <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
-            className={clsx(styles.likeBtn, mobile && styles.likeBtnM, post.liked && styles.likeOn)}>
-            <IconHeart filled={post.liked} size={mobile ? 18 : 20} />
-            <span className={styles.likeCount}>{post.likes > 999 ? '999+' : post.likes}</span>
-          </button>
+          {mobile
+            ? <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
+                className={clsx(styles.likeBare, post.liked && styles.likeBareOn)}>
+                <IconHeart filled={post.liked} size={18} />
+                <span className={styles.likeCount}>{post.likes > 999 ? '999+' : post.likes}</span>
+              </button>
+            : <div className={styles.likeWrap}>
+                <span className={styles.likeCount}>{post.likes > 999 ? '999+' : post.likes}</span>
+                <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
+                  className={clsx(styles.likeBtn, post.liked && styles.likeOn)}><IconHeart filled={post.liked} /></button>
+              </div>}
         </div>
         <div className={clsx(styles.meta, mobile && styles.metaM)}>
           <span className={clsx(styles.name, mobile && styles.nameM)}>{name}</span>
