@@ -15,8 +15,11 @@
 /* 보기와 성별을 접어 둔 버튼과, 그 아래에 펼쳐지는 칸(드롭다운 메뉴와 같은 테두리 · 그림자) */
 .filterM { flex: 0 0 auto; position: relative; display: flex; }
 .filterBtnM { position: relative; z-index: 30; flex: 0 0 auto; height: 32px; padding: 0 8px 0 11px; display: flex; align-items: center; gap: 6px; border: 1px solid light-dark(#e7ded4, #4b4e57); border-radius: 6px; background: light-dark(#faf7f3, #373940); font-family: inherit; font-size: calc(12rem / 16); font-weight: 600; color: light-dark(#8a8075, #9fa2aa); letter-spacing: -0.01em; cursor: pointer; }
-.filterBtnPc { height: 34px; font-size: calc(12.5rem / 16); }
+/* PC 의 보기 설정은 옅은 핑크 면(사용자 지시 — 카드와 같은 베이지라 눈에 띄지 않았다). 부위 염색 · 배경 · 되돌리기와 같은 값(preview .partBtn) */
+.filterBtnPc { height: 34px; font-size: calc(12.5rem / 16); border-color: light-dark(#f8e0ea, #5a3947); background: light-dark(#fdf1f6, #4e323e); color: light-dark(#c85d8a, #ce97ae); }
+.filterBtnPc .filterCaret { color: light-dark(#d76d9a, #d293ae); }
 .filterBtnOn { border-color: light-dark(#eeb2ce, #d37aa3); background: light-dark(#fef8fa, #33363c); }
+.filterBtnPc.filterBtnOn { border-color: light-dark(#ec86ac, #d15785); background: light-dark(#fef5f8, #4c3039); } /* 연 상태 = 선택 표시(테두리 #ec86ac + 바탕 #fef5f8) */
 .filterText { white-space: nowrap; }
 .filterCaret { flex: 0 0 auto; color: light-dark(#b7ada2, #858893); transition: transform .22s ease; }
 .filterCaretOn { transform: rotate(180deg); }

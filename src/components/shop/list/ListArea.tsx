@@ -224,6 +224,11 @@ export function useMobileRows(vpRef: React.RefObject<HTMLDivElement | null>, mob
   }, [vpRef, mobile, cols, ratio, rows, restore, foot, extra, inset, colGap])
 }
 
+// 모바일 세로 넘기기의 쪽 묶음 길이 = 쪽 수 × 한 쪽 높이 + 끝 여백. 끝 여백 = (줄 수 − 1) × 한 줄 몫이라, 끝까지 내리면 마지막 줄이 칸 맨 위에 오고
+// 그 아래는 빈 칸이다(사용자 지시 — 칸 아래가 화면 밖에 남는 낮은 휴대폰에서 끝까지 내려도 마지막 줄이 보이지 않았다).
+// 한 줄 몫 = (한 쪽 높이 − 10) / 줄 수 — 쪽 = 위아래 여백 10 · 줄 간격 10 · 카드 줄(.pageMY · .gridM, useMobileRows 의 PAD_Y · GAP)
+export const trackHeightMY = (pages: number, rows: number) => `calc(${pages} * var(--pb-page-h) + ${rows - 1} * (var(--pb-page-h) - 10px) / ${rows})`
+
 // 모바일 세로 넘기기: 목록 칸 안 스크롤(사용자 지시 — 페이지 하나로 합쳤더니 목록을 스크롤할 수 없었고 페이지가 쪽 수만큼 길어졌다). 쪽은 한 쪽 높이(--pb-page-h,
 // useMobileRows — 칸 높이와 같다)로 쌓인다. 칸 끝에 닿으면 페이지가 이어서 스크롤한다.
 // 스크롤 위치 ↔ 쪽 번호: 쪽 i 의 자리 = 그 쪽 위 끝이 칸 위 끝에 오는 스크롤. 줄 단위로 반올림해 센다(가로와 같다)
@@ -416,7 +421,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
         // 마운트하되, 스냅 애니메이션 중에는 새로 창에 들어온 페이지 마운트를 미뤄(캔버스 합성 부하) 전환이 끊기지 않게 한다.
         <div ref={mobile ? undefined : s.bindTrack} data-pb-pages className={styles.track}
           style={mobile
-            ? (dirY ? { height: `calc(${s.pageCount} * var(--pb-page-h))` } : { width: `calc(${s.pageCount} * 100cqw)` }) // 모바일: 길이만 페이지 수만큼(페이지 DOM 은 ±1)
+            ? (dirY ? { height: trackHeightMY(s.pageCount, MOBILE_GRID.rows) } : { width: `calc(${s.pageCount} * 100cqw)` }) // 모바일: 길이만 페이지 수만큼(페이지 DOM 은 ±1)
             : { transform: `${dirY ? 'translateY' : 'translateX'}(${-s.curIdx * 100}%)`, transition: s.snapping ? 'transform .34s cubic-bezier(.22,.61,.36,1)' : 'none' }}>
           {pages.map(({ pi, items }) => (
             <div key={pi} className={clsx('pb-page', mobile && 'pb-scroll pb-norail', mobile ? (dirY ? styles.pageMY : styles.pageM) : styles.page, mobile && pi > 0 && styles.pageSep)}

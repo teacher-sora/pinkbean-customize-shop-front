@@ -13,7 +13,7 @@ import { useCallback, useRef } from 'react'
 import { PLAZA_CONTEST, PLAZA_CONTEST_PERIOD, PLAZA_OPEN, plazaContestClosed, type PlazaSort } from '@/lib/plaza'
 import { useShop } from '../ShopContext'
 import Dropdown from '../ui/Dropdown'
-import { CARD_FOOT_M, CARD_RATIO_M, DIRS, FilterM, useMobileRows, usePagerX, usePagerY, type FilterGroup } from '../list/ListArea'
+import { CARD_FOOT_M, CARD_RATIO_M, DIRS, FilterM, trackHeightMY, useMobileRows, usePagerX, usePagerY, type FilterGroup } from '../list/ListArea'
 import { PlazaTabsM, StickyBarM } from '../nav/BottomNav'
 import { MOBILE_GRID } from '@/lib/shopData'
 import { Seg, type SegOpt } from '../ui/controls'
@@ -102,7 +102,7 @@ export default function PlazaPanel({ mobile }: { mobile: boolean }) {
       ) : (
         <div ref={mobile ? undefined : s.bindTrack} data-pb-pages className={styles.track}
           style={mobile
-            ? (dirY ? { height: `calc(${s.pageCount} * var(--pb-page-h))` } : { width: `calc(${s.pageCount} * 100cqw)` })
+            ? (dirY ? { height: trackHeightMY(s.pageCount, s.plazaRows) } : { width: `calc(${s.pageCount} * 100cqw)` })
             : { transform: `${dirY ? 'translateY' : 'translateX'}(${-s.curIdx * 100}%)`, transition: s.snapping ? 'transform .34s cubic-bezier(.22,.61,.36,1)' : 'none' }}>
           {pages.map(({ pi, items }) => (
             <div key={pi} className={clsx('pb-page', mobile ? (dirY ? styles.pageMY : styles.pageM) : styles.page)}
