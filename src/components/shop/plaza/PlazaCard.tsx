@@ -2,8 +2,9 @@
 
 // 코디 광장 카드 — 썸네일(실제 코디) + 이름 한 줄. 프리셋 카드와 같은 테두리·hover(-4px)를 쓴다.
 // 넓은 화면: 우상단 세로 레일 = 가져오기 · 링크 복사, 썸네일 우하단 = 좋아요 수 + 하트.
-// 모바일: 그림 위 단추가 좁은 칸에서 캐릭터 머리를 가려(사용자 지적) 이름 아래 막대로 뺀다 — 목록 카드의 [북마크 · 염색] 막대와 같은 부품
-//   (list .bar · .act). [가져오기][♡ 수] 두 칸, 링크 복사는 상세에서. 좌상단 = (수상작이면) 배지 · (내 글이면) 내리기는 화면마다 같다.
+// 모바일: 그림 + 이름만(코디 탭 카드처럼, 사용자 지시 — 아래 막대의 단추가 좁은 칸에서 오른쪽으로 삐져나갔다). 썸네일 우하단에 좋아요 수 + 하트를
+//   PC 와 같은 자리 · 같은 생김새로 보이기만 하고, 좋아요 · 가져오기 · 링크 복사는 카드를 눌러 연 상세 시트에서 한다.
+//   좌상단 = (수상작이면) 배지 · (내 글이면) 내리기는 화면마다 같다.
 // 카드를 누르면 상세, 아이콘은 stopPropagation 으로 카드 클릭을 막는다.
 
 import { CONFIRM_ATTR } from '@/lib/confirmTwice'
@@ -13,7 +14,6 @@ import { useShop } from '../ShopContext'
 import { PLAZA_AWARD_LABEL, PLAZA_AWARD_TITLE, type PlazaPost } from '@/lib/plaza'
 import { IconHeart, IconLinkCopy, IconTakeDown, IconTrashSolid } from '../ui/Icons'
 import styles from './plaza.module.css'
-import list from '../list/list.module.css'
 import { CARD_FIT_W_M, CARD_FRACTION_M } from '@/lib/shopData'
 
 // 모바일 마네킹 비율 · 폭 상한은 모든 모바일 카드와 같은 값(shopData.CARD_FRACTION_M · CARD_FIT_W_M)
@@ -47,24 +47,17 @@ export default function PlazaCard({ post, mobile, priority = 0 }: { post: PlazaP
           {post.contest && (
             <span className={clsx(styles.contestNo, mobile && styles.contestNoM)} title={`${fullDate(post.createdAt)} 등록`}>{shortDate(post.createdAt)}</span>
           )}
-          {!mobile && (
-            <div className={styles.likeWrap}>
-              <span className={styles.likeCount}>{post.likes > 999 ? '999+' : post.likes}</span>
-              <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
-                className={clsx(styles.likeBtn, post.liked && styles.likeOn)}><IconHeart filled={post.liked} /></button>
-            </div>
-          )}
+          <div className={clsx(styles.likeWrap, mobile && styles.likeWrapM)}>
+            <span className={styles.likeCount}>{post.likes > 999 ? '999+' : post.likes}</span>
+            {mobile
+              ? <span title={`좋아요 ${post.likes}`} className={clsx(styles.likeBtn, styles.likeBtnM, post.liked && styles.likeOn)}><IconHeart filled={post.liked} size={12} /></span>
+              : <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
+                  className={clsx(styles.likeBtn, post.liked && styles.likeOn)}><IconHeart filled={post.liked} /></button>}
+          </div>
         </div>
         <div className={clsx(styles.meta, mobile && styles.metaM)}>
           <span className={clsx(styles.name, mobile && styles.nameM)}>{name}</span>
         </div>
-        {mobile && (
-          <div className={clsx(list.bar, list.barM, styles.barM)}>
-            <button type="button" onClick={stop(() => s.plazaTakeDirect(post))} title="내 프리셋으로 가져오기" aria-label="가져오기" className={clsx('pb-cardact', list.act, list.actM)}><IconTakeDown size={13} /></button>
-            <button type="button" onClick={stop(() => s.plazaLike(post))} title={post.liked ? '좋아요 취소' : '좋아요'} aria-label="좋아요" aria-pressed={post.liked}
-              className={clsx('pb-cardact', list.act, list.actM, list.actDye, styles.likeAct, post.liked && styles.likeActOn)}><IconHeart filled={post.liked} size={12} /><span>{post.likes > 999 ? '999+' : post.likes}</span></button>
-          </div>
-        )}
       </div>
     </div>
   )
