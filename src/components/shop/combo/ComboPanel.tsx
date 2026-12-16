@@ -368,7 +368,7 @@ function ComboList({ item, mobile, host, onOpen }: { item: ListItem; mobile: boo
       ) : (
         <div ref={mobile ? undefined : s.bindTrack} data-pb-pages className={list.track}
           style={mobile
-            ? (dirY ? { height: trackHeightMY(pageCount, rows) } : { width: `calc(${pageCount} * 100cqw)` })
+            ? (dirY ? { height: trackHeightMY(pageCount, rows, cols, total ?? pageCount * per) } : { width: `calc(${pageCount} * 100cqw)` })
             : { transform: `${dirY ? 'translateY' : 'translateX'}(${-cur * 100}%)`, transition: s.snapping ? 'transform .34s cubic-bezier(.22,.61,.36,1)' : 'none' }}>
           {pages.map((p) => (
             <div key={p} className={clsx('pb-page', mobile ? (dirY ? list.pageMY : list.pageM) : list.page, mobile && p > 0 && list.pageSep)}

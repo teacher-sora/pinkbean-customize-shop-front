@@ -102,7 +102,7 @@ export default function PlazaPanel({ mobile }: { mobile: boolean }) {
       ) : (
         <div ref={mobile ? undefined : s.bindTrack} data-pb-pages className={styles.track}
           style={mobile
-            ? (dirY ? { height: trackHeightMY(s.pageCount, s.plazaRows) } : { width: `calc(${s.pageCount} * 100cqw)` })
+            ? (dirY ? { height: trackHeightMY(s.pageCount, s.plazaRows, s.plazaCols, list.length) } : { width: `calc(${s.pageCount} * 100cqw)` })
             : { transform: `${dirY ? 'translateY' : 'translateX'}(${-s.curIdx * 100}%)`, transition: s.snapping ? 'transform .34s cubic-bezier(.22,.61,.36,1)' : 'none' }}>
           {pages.map(({ pi, items }) => (
             <div key={pi} className={clsx('pb-page', mobile ? (dirY ? styles.pageMY : styles.pageM) : styles.page)}
