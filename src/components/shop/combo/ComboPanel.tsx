@@ -27,7 +27,7 @@ import SnapThumb, { warmSnap } from '../SnapThumb'
 import { enqueueThumb } from '@/lib/thumbQueue'
 import { NICK_TAKE_SLOTS, useShop, type Snapshot } from '../ShopContext'
 import { DyeBand, LookSprite } from '../info/SlotSprite'
-import { CARD_FOOT_M, CARD_RATIO_M, DIRS, FilterM, GENDERS, useMobileRows, usePagerX, usePagerY, type FilterGroup } from '../list/ListArea'
+import { CARD_FOOT_M, CARD_RATIO_M, DIRS, FilterM, GENDERS, trackHeightMY, useMobileRows, usePagerX, usePagerY, type FilterGroup } from '../list/ListArea'
 import { CatTabsM, PlazaTabsM, StickyBarM } from '../nav/BottomNav'
 import { WornItems } from '../plaza/PlazaDetailBody'
 import { Seg } from '../ui/controls'
@@ -368,7 +368,7 @@ function ComboList({ item, mobile, host, onOpen }: { item: ListItem; mobile: boo
       ) : (
         <div ref={mobile ? undefined : s.bindTrack} data-pb-pages className={list.track}
           style={mobile
-            ? (dirY ? { height: `calc(${pageCount} * var(--pb-page-h))` } : { width: `calc(${pageCount} * 100cqw)` })
+            ? (dirY ? { height: trackHeightMY(pageCount, rows, cols, total ?? pageCount * per) } : { width: `calc(${pageCount} * 100cqw)` })
             : { transform: `${dirY ? 'translateY' : 'translateX'}(${-cur * 100}%)`, transition: s.snapping ? 'transform .34s cubic-bezier(.22,.61,.36,1)' : 'none' }}>
           {pages.map((p) => (
             <div key={p} className={clsx('pb-page', mobile ? (dirY ? list.pageMY : list.pageM) : list.page, mobile && p > 0 && list.pageSep)}
