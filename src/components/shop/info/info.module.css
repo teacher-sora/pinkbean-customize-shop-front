@@ -49,8 +49,11 @@
    이름 줄 끝의 미리보기 표시/숨김(.toggle)과 칩 높이만큼 떨어져 잘못 누르지 않는다(사용자 요청 — 오른쪽 위에 있을 때 붙어 있었다).
    PC 는 칩에 마우스를 올렸을 때만 나타나고(누르지 않을 때는 눌리지도 않는다), 모바일은 늘 보인다. 두 번 눌러야 한다(lib/confirmTwice). */
 .trash { position: absolute; bottom: -8px; right: -8px; z-index: 2; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid light-dark(#f3d6d6, #613e3e); border-radius: 50%; background: light-dark(#fff, #303238); color: light-dark(#e05555, #d98c8c); box-shadow: 0 1px 3px light-dark(rgba(61,55,47,.12), rgba(37, 33, 28, 0.192)); cursor: pointer; transition: opacity .18s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+/* 경매장 시세 — 휴지통 왼쪽에 같은 크기 · 모양(사이 4), 핑크 */
+.auc { position: absolute; bottom: -8px; right: 20px; z-index: 2; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid light-dark(#f8e0ea, #5a3947); border-radius: 50%; background: light-dark(#fff, #303238); color: light-dark(#d76d9a, #d293ae); box-shadow: 0 1px 3px light-dark(rgba(61,55,47,.12), rgba(37, 33, 28, 0.192)); cursor: pointer; transition: opacity .18s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
 @media (hover: hover) and (pointer: fine) {
-  .trash { opacity: 0; pointer-events: none; }
-  .slot:hover .trash, .trash:focus-visible { opacity: 1; pointer-events: auto; }
+  .trash, .auc { opacity: 0; pointer-events: none; }
+  .slot:hover .trash, .trash:focus-visible, .slot:hover .auc, .auc:focus-visible { opacity: 1; pointer-events: auto; }
   .trash:hover { border-color: light-dark(#ec9c9c, #d16969); background: light-dark(#fdeeee, #503333); color: light-dark(#d63a3a, #d78e8e); }
+  .auc:hover { border-color: light-dark(#ec86ac, #d15785); background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); }
 }
