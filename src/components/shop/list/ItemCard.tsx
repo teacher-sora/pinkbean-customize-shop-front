@@ -6,7 +6,7 @@ import { labelBadgeImg, type ListItem } from '@/lib/core/data'
 import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
 import ItemThumb from '../ItemThumb'
 import { isMultiCat, useShop, type ListMode } from '../ShopContext'
-import { IconStar, IconBadgeCollab, IconBadgeBoutique } from '../ui/Icons'
+import { IconStar, IconBadgeCollab, IconBadgeBoutique, IconShopBag } from '../ui/Icons'
 import { SetMark } from './SetPop'
 import { ItemNameRow } from './ItemSheet'
 import { COMBO_SKIP, countLabel, useLookCount } from '@/lib/looks'
@@ -29,6 +29,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   // 피부는 원칙적으로 염색 불가지만, "컬러라인" 커스텀 피부는 라인만 HSB 로 염색 가능.
   const dyeable = isSkinItem ? isDyeableSkin(item.name) : item.dyeMode !== 'none'
   const isDot = DOT_MOVER_IDS.has(item.id)
+  const auc = auctionable(item)
   const looks = useLookCount(item.id) // 이 아이템이 든 실제 유저 코디 수(코디 룩북 표본 — lib/looks). 0 이면 칩이 없다
   const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot)
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
@@ -57,7 +58,12 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   return (
     <div onClick={equip} onPointerDown={warm} className="pb-cardwrap" title={name}>
       <div className={clsx('pb-card', styles.card, mobile && styles.cardM, sel && 'pb-card-sel')}>
-        {s.newIds.has(item.id) && <span className={clsx(styles.newBadge, mobile && styles.newBadgeM)} aria-label="신규">{mobile ? 'N' : 'NEW'}</span>}
+        {/* 경매장 시세 띠지(PC · 절반 · 태블릿) — 왼쪽 위, 즐겨찾기 띠지와 같은 꼴. 누르면 새 탭에 넥슨 경매장 검색(shopData.openAuction). 모바일은 아이템 시트의 [경매장 시세] */}
+        {!mobile && auc && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); openAuction(name) }} title={`${name} 경매장 시세 보기(새 탭)`} aria-label="경매장 시세"
+            className={clsx('pb-ribbon', styles.aucMark)}><IconShopBag size={13} /></button>
+        )}
+        {s.newIds.has(item.id) && <span className={clsx(styles.newBadge, mobile && styles.newBadgeM, !mobile && auc && styles.newBadgeAside)} aria-label="신규">{mobile ? 'N' : 'NEW'}</span>}
         <button type="button" onClick={(e) => { e.stopPropagation(); s.toggleFavorite(item.id) }} title={fav ? '즐겨찾기 해제' : '즐겨찾기에 모아두기'} aria-label="즐겨찾기" aria-pressed={fav}
           className={clsx('pb-ribbon', styles.fav, mobile && styles.favM, fav && styles.favOn)}>
           <IconStar size={mobile ? 13 : 14} className={styles.favGlyph} />
@@ -106,9 +112,6 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
           <button type="button" onClick={pin} title={pinned ? '북마크 해제' : '북마크에 담기'} aria-label="북마크" className={clsx('pb-cardact', styles.act, pinned && styles.actPinned)}>북마크</button>
           {dyeable && (
             <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act, styles.actDye)}>{isDot ? '점 위치' : '염색'}</button>
-          )}
-          {auctionable(item) && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); openAuction(name) }} title={`${name} 경매장 시세 보기(새 탭)`} aria-label="경매장 시세" className={clsx('pb-cardact', styles.act, styles.actDye)}>시세</button>
           )}
         </div>
         )}

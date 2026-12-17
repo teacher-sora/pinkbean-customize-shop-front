@@ -12,7 +12,7 @@ import type { ListItem } from '@/lib/core/data'
 import { DOT_MOVER_IDS, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
 import { COMBO_SKIP, useLookCount } from '@/lib/looks'
 import { useShop } from '../ShopContext'
-import { IconAuction, IconBookmark, IconCat, IconCheck, IconChevronRight, IconDot, IconDrop, IconMore, IconTab } from '../ui/Icons'
+import { IconShopBag, IconBookmark, IconCat, IconCheck, IconChevronRight, IconDot, IconDrop, IconMore, IconTab } from '../ui/Icons'
 import { setEntryOf, useSetTable } from './SetPop'
 import styles from './list.module.css'
 
@@ -54,7 +54,7 @@ export function ItemSheetBody({ item }: { item: ListItem }) {
       {row('bm', <IconBookmark filled={pinned} />, '북마크', () => s.toggleBookmark(item), { on: pinned })}
       {looks > 0 && !COMBO_SKIP.has(item.slot) && row('combo', <IconTab id="codi" size={18} />, '코디 룩북', () => { s.closeSurface(); s.openCombo(item) }, { go: true, val: `${looks.toLocaleString()}벌` })}
       {set && row('set', <IconCat id="all" size={15} />, '세트', () => s.openItemPart('set', item), { go: true, val: `${set.members.length}개` })}
-      {auctionable(item) && row('auc', <IconAuction size={18} />, '경매장 시세', () => openAuction(item.name!), { go: true })}
+      {auctionable(item) && row('auc', <IconShopBag size={18} />, '경매장 시세', () => openAuction(item.name!), { go: true })}
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_EQUIP, DEFAULT_TONE, DOT_MOVER_IDS, EQUIP_SLOTS, isDyeableSkin, skinDyeFamily, auctionable, openAuction } from '@/lib/shopData'
 import { useShop } from '../ShopContext'
 import { CONFIRM_ATTR, confirmTwice } from '@/lib/confirmTwice'
-import { IconDrop, IconEye, IconShareImage, IconTab, IconAuction, IconTrashSolid } from '../ui/Icons'
+import { IconDrop, IconEye, IconShareImage, IconTab, IconShopBag, IconTrashSolid } from '../ui/Icons'
 import { DyeBand, SlotSprite } from './SlotSprite'
 import { bandStateOf, infoRows, useSkinItem, useToneName, type Row } from './infoRows'
 import styles from './info.module.css'
@@ -102,7 +102,7 @@ export default function InfoPanel({ mobile }: { mobile: boolean }) {
                 onClick={(e) => { e.stopPropagation(); openAuction(r.item!.name!) }}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openAuction(r.item!.name!) } }}
                 className={styles.auc}>
-                <IconAuction size={13} />
+                <IconShopBag size={13} />
               </span>
             )}
             <DyeBand state={bandState(r)}
