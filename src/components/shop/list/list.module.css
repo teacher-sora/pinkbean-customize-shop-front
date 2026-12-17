@@ -122,8 +122,6 @@
 .pinMark { composes: ribbon from '../ui/marks.module.css'; position: absolute; top: -3px; right: 35px; z-index: 4; width: 23px; height: 29px; padding: 0; border: none; cursor: pointer; background: light-dark(#ec86ac, #d15785); pointer-events: none; opacity: 0; transform: translateY(-2px); }
 .pinMarkOn { pointer-events: auto; opacity: 1; transform: translateY(0); }
 .fav.favM { width: 22px; height: 29px; padding-top: 4px; } /* 별은 PC 14 · 모바일 13(띠지 아래 파인 곳 위에 든다 — 9 · 10 은 너무 작았다, 사용자 지시) */
-.aucMark { composes: ribbon from '../ui/marks.module.css'; position: absolute; top: -3px; left: 5px; z-index: 4; width: 23px; height: 29px; padding: 6px 0 0; display: flex; align-items: flex-start; justify-content: center; border: none; background: light-dark(#e2d9cf, #4f525b); color: light-dark(#fff, #ececef); cursor: pointer; }
-.newBadgeAside { left: 33px; } /* 왼쪽 위 경매장 띠지 옆(5 + 23 + 5) */
 .pinMark.pinMarkM { width: 20px; height: 26px; right: 32px; } /* 5 + 22 + 5 */
 
 /* 카드 액션 바: 기본 = 터치 기기(상시 노출, 이름 아래) */
@@ -136,8 +134,9 @@
 }
 .act { flex: 1 1 0; min-width: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: light-dark(#8a8075, #9fa2aa); font-size: calc(12rem / 16); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
 .actM { font-size: calc(11rem / 16); }
-.actPinned { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); }
-.actDye { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 두 칸 사이의 세로 구분선 — [북마크 | 염색] */
+.actSplit { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 두 칸 사이의 세로 구분선 — [염색 | 더보기] */
+.actOpen { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); } /* [더보기] 창이 열려 있는 동안 */
+.cardMore { padding: 8px; display: flex; flex-direction: column; gap: 6px; } /* PC 카드 [더보기] 창 — 아이템 시트 줄의 작은 크기 */
 /* 세트 보기 창(SetPop — PopBox 안). 머리 · 본문 · 칸은 카테고리 펼치기와 같은 값 */
 .setPop.setPop { box-shadow: 0 0 10px light-dark(rgba(42,37,33,.1), rgba(25, 22, 20, 0.16)), 0 10px 26px light-dark(rgba(42,37,33,.14), rgba(25, 22, 20, 0.224)); }
 .setHead { flex: 0 0 auto; min-width: 0; padding: 8px 10px; display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid light-dark(#f4efe8, #3e4048); }
@@ -180,6 +179,7 @@
 .itemRow { flex: 0 0 auto; height: 52px; padding: 0 14px 0 16px; display: flex; align-items: center; gap: 12px; border: 1px solid light-dark(#f0e9e1, #42454d); border-radius: 8px; background: light-dark(#faf7f3, #373940); font-family: inherit; font-size: calc(14rem / 16); font-weight: 600; color: light-dark(#3d372f, #cacbd0); text-align: left; cursor: pointer; transition: background-color .22s ease, border-color .22s ease, color .22s ease; }
 .itemRowIco { flex: 0 0 auto; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: light-dark(#8a8075, #9fa2aa); transition: color .22s ease; }
 .itemRowIco > svg { width: 18px; height: 18px; }
+.itemRowS { height: 36px; padding: 0 10px 0 12px; gap: 8px; border-radius: 6px; font-size: calc(13rem / 16); }
 .itemRowLabel { flex: 1 1 auto; min-width: 0; }
 .itemRowVal { flex: 0 0 auto; font-size: calc(13rem / 16); font-weight: 600; font-variant-numeric: tabular-nums; color: light-dark(#d76d9a, #d293ae); }
 .itemRowEnd { flex: 0 0 auto; width: 16px; display: flex; align-items: center; justify-content: center; color: light-dark(#c3b9ad, #7e828d); }
