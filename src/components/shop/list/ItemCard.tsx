@@ -1,7 +1,7 @@
 'use client'
 
 import clsx from 'clsx'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { labelBadgeImg, type ListItem } from '@/lib/core/data'
 import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
 import { useDismiss } from '../ui/useDismiss'
@@ -114,17 +114,25 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
 
 // PC 카드 막대의 [더보기] — 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [북마크] [경매장 시세].
 // 카드 안에 두어 마우스를 메뉴로 옮겨도 카드 hover(막대)가 풀리지 않고, 카드 밖으로 넘치지 않아 자리 계산이 없다.
-// 북마크는 눌러도 메뉴가 그대로라 켜짐(분홍)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다. 바깥 누름 · Esc · 카드에서 벗어나면 닫힌다.
+// 북마크는 눌러도 메뉴가 그대로라 켜짐(분홍)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다. 바깥 누름 · Esc · 마우스가 카드 밖으로 나가면 닫힌다.
 // 메뉴 안의 누름은 카드의 입기로 넘기지 않는다.
 function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; pinned: boolean; dye: React.ReactNode }) {
   const s = useShop()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useDismiss(open, (t) => !!box.current?.contains(t), () => setOpen(false))
+  // 카드 밖으로 마우스가 나가면 닫는다(메뉴 · 막대만 벗어나는 것은 그대로 — 사용자 지시)
+  useEffect(() => {
+    const card = open ? box.current?.closest('.pb-cardwrap') : null
+    if (!card) return
+    const leave = (e: Event) => { if ((e as PointerEvent).pointerType === 'mouse') setOpen(false) }
+    card.addEventListener('pointerleave', leave)
+    return () => card.removeEventListener('pointerleave', leave)
+  }, [open])
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   const auc = auctionable(item)
   return (
-    <div ref={box} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false) }} onClick={stop} className={styles.moreWrap}>
+    <div ref={box} onClick={stop} className={styles.moreWrap}>
       <div role="menu" aria-label={`${name} 더보기`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
         <button type="button" role="menuitemcheckbox" aria-checked={pinned} tabIndex={open ? 0 : -1} onClick={() => s.toggleBookmark(item)}
           className={clsx(styles.moreItem, pinned && styles.moreItemOn)}><IconBookmark filled={pinned} />{pinned ? '북마크 해제' : '북마크'}</button>
