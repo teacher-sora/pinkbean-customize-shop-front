@@ -1,16 +1,15 @@
 'use client'
 
 import clsx from 'clsx'
-import { useRef } from 'react'
-import { viewH } from '@/lib/viewport'
+import { useRef, useState } from 'react'
 import { labelBadgeImg, type ListItem } from '@/lib/core/data'
 import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
-import { POP_GAP, PopBox, usePop } from '../preview/PopBox'
+import { useDismiss } from '../ui/useDismiss'
 import ItemThumb from '../ItemThumb'
 import { isMultiCat, useShop, type ListMode } from '../ShopContext'
 import { IconStar, IconBadgeCollab, IconBadgeBoutique, IconShopBag, IconBookmark } from '../ui/Icons'
 import { SetMark } from './SetPop'
-import { ItemNameRow, ItemRow } from './ItemSheet'
+import { ItemNameRow } from './ItemSheet'
 import { COMBO_SKIP, countLabel, useLookCount } from '@/lib/looks'
 import type { ThumbCtx } from './thumbCtx'
 import styles from './list.module.css'
@@ -35,7 +34,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot)
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
   // 그림 = 입기, 아래 이름 줄 전체 = 아이템 시트(list/ItemSheet — 염색 · 북마크 · 코디 룩북 · 세트가 한 줄에 하나씩 큰 단추).
-  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대 [염색 | 더보기](더보기 = 북마크 · 경매장 시세 창, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
+  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대 [염색 | 더보기](더보기 = 막대 위 작은 메뉴 [북마크] [경매장 시세], 아래 CardMore) · '코디 N' 칩 · 세트 띠지
   // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
   const kindBadge = !item.label && item.kind ? item.kind : null
   const badgeKind: 'master' | 'special' | 'cash' | null =
@@ -104,48 +103,40 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
         {/* 모바일 = 이름 줄 전체가 아이템 시트 단추(list/ItemSheet) — 세트면 이름 앞에 작은 표시 */}
         {mobile ? <ItemNameRow item={item} name={name} /> : <div className={styles.name}>{name}</div>}
         {!mobile && (
-        <div className={clsx(styles.bar, styles.barHover)}>
-          {dyeable && (
-            <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act)}>{isDot ? '점 위치' : '염색'}</button>
-          )}
-          <CardMore item={item} name={name} pinned={pinned} split={dyeable} />
-        </div>
+        <CardMore item={item} name={name} pinned={pinned} dye={dyeable && (
+          <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act)}>{isDot ? '점 위치' : '염색'}</button>
+        )} />
         )}
       </div>
     </div>
   )
 }
 
-// PC 카드 막대의 [더보기] — 누르면 카드 폭의 작은 팝박스(preview/PopBox, 내용 높이)가 막대 위에(위 자리가 모자라면 아래에) 붙어 [북마크] [경매장 시세] 줄이 뜬다.
-// 줄은 모바일 아이템 시트와 같은 부품(ItemRow)의 작은 크기다. 북마크는 켜고 꺼도 창이 그대로라 켜짐(분홍 + 체크)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다.
-// 창은 body 에 붙지만 React 이벤트는 카드로 올라오므로 창 안의 누름은 카드의 입기로 넘기지 않는다.
-const MORE_UP_MIN = 130 // 막대 위에 이만큼 남으면 위로 연다(두 줄 창 + 여백)
-function CardMore({ item, name, pinned, split }: { item: ListItem; name: string; pinned: boolean; split: boolean }) {
+// PC 카드 막대의 [더보기] — 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [북마크] [경매장 시세].
+// 카드 안에 두어 마우스를 메뉴로 옮겨도 카드 hover(막대)가 풀리지 않고, 카드 밖으로 넘치지 않아 자리 계산이 없다.
+// 북마크는 눌러도 메뉴가 그대로라 켜짐(분홍)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다. 바깥 누름 · Esc · 카드에서 벗어나면 닫힌다.
+// 메뉴 안의 누름은 카드의 입기로 넘기지 않는다.
+function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; pinned: boolean; dye: React.ReactNode }) {
   const s = useShop()
-  const pop = usePop()
-  const btn = useRef<HTMLButtonElement>(null)
-  const toggle = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (pop.pos) { pop.close(); return }
-    const b = btn.current?.getBoundingClientRect(), card = btn.current?.closest('.pb-card')?.getBoundingClientRect()
-    if (!b || !card) return
-    const w = Math.round(Math.max(card.width, 180)), left = Math.round(card.left + (card.width - w) / 2)
-    pop.open(b.top >= MORE_UP_MIN
-      ? { left, w, h: Math.round(b.top - POP_GAP), dir: 'up', bottom: Math.round(viewH() - b.top + POP_GAP), fit: true }
-      : { left, w, h: Math.round(viewH() - b.bottom - POP_GAP), dir: 'down', top: Math.round(b.bottom + POP_GAP), fit: true })
-  }
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useDismiss(open, (t) => !!box.current?.contains(t), () => setOpen(false))
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  const auc = auctionable(item)
   return (
-    <>
-      <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={!!pop.pos} title={`${name} 더보기`}
-        className={clsx('pb-cardact', styles.act, split && styles.actSplit, pop.pos && styles.actOpen)}>더보기</button>
-      <PopBox pop={pop} label={`${name} 더보기`} keep={[btn]}>
-        <div className={styles.cardMore} onClick={stop} onPointerDown={stop}>
-          <ItemRow icon={<IconBookmark filled={pinned} />} label="북마크" onClick={() => s.toggleBookmark(item)} opt={{ on: pinned, small: true }} />
-          {auctionable(item) && <ItemRow icon={<IconShopBag size={18} />} label="경매장 시세" onClick={() => { openAuction(name); pop.close() }} opt={{ go: true, small: true }} />}
-        </div>
-      </PopBox>
-    </>
+    <div ref={box} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false) }} onClick={stop} className={styles.moreWrap}>
+      <div role="menu" aria-label={`${name} 더보기`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
+        <button type="button" role="menuitemcheckbox" aria-checked={pinned} tabIndex={open ? 0 : -1} onClick={() => s.toggleBookmark(item)}
+          className={clsx(styles.moreItem, pinned && styles.moreItemOn)}><IconBookmark filled={pinned} />{pinned ? '북마크 해제' : '북마크'}</button>
+        {auc && <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(name); setOpen(false) }}
+          className={styles.moreItem}><IconShopBag size={15} />경매장 시세</button>}
+      </div>
+      <div className={clsx(styles.bar, styles.barHover, open && styles.barOpen)}>
+        {dye}
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 더보기`}
+          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, open && styles.actOpen)}>더보기</button>
+      </div>
+    </div>
   )
 }
 
