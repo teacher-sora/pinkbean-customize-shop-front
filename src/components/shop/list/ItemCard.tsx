@@ -34,7 +34,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot)
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
   // 그림 = 입기, 아래 이름 줄 전체 = 아이템 시트(list/ItemSheet — 염색 · 북마크 · 코디 룩북 · 세트가 한 줄에 하나씩 큰 단추).
-  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대 [염색 | 더보기](더보기 = 막대 위 작은 메뉴 [북마크] [경매장 시세], 아래 CardMore) · '코디 N' 칩 · 세트 띠지
+  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [염색 | 북마크/시세] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
   // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
   const kindBadge = !item.label && item.kind ? item.kind : null
   const badgeKind: 'master' | 'special' | 'cash' | null =
@@ -112,7 +112,8 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   )
 }
 
-// PC 카드 막대의 [더보기] — 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [북마크] [경매장 시세].
+// PC 카드 hover 막대 — 할 일(염색, 북마크, 경매장 시세)이 두 개 이하면 막대에 그대로 늘어놓고([염색 | 북마크], [북마크 | 경매장 시세]),
+// 셋이면 염색은 그대로 두고 나머지 둘을 [북마크/시세] 하나로 묶는다(사용자 지시). 누르면 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [북마크] [경매장 시세].
 // 카드 안에 두어 마우스를 메뉴로 옮겨도 카드 hover(막대)가 풀리지 않고, 카드 밖으로 넘치지 않아 자리 계산이 없다.
 // 북마크는 눌러도 메뉴가 그대로라 켜짐(분홍)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다. 바깥 누름 · Esc · 마우스가 카드 밖으로 나가면 닫힌다.
 // 메뉴 안의 누름은 카드의 입기로 넘기지 않는다.
@@ -131,9 +132,21 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
   }, [open])
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   const auc = auctionable(item)
+  if (!(dye && auc)) {
+    const mark = (e: React.MouseEvent) => { e.stopPropagation(); s.toggleBookmark(item) }
+    const sise = (e: React.MouseEvent) => { e.stopPropagation(); openAuction(name) }
+    return (
+      <div className={clsx(styles.bar, styles.barHover)}>
+        {dye}
+        <button type="button" onClick={mark} aria-pressed={pinned} title={`${name} ${pinned ? '북마크 해제' : '북마크'}`}
+          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, pinned && styles.actOpen)}><Fit k="fitBm" txt="북마크" ico={<IconBookmark filled={pinned} />} /></button>
+        {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actFit, styles.actSplit)}><Fit k="fitAuc" txt="경매장 시세" ico={<IconShopBag />} /></button>}
+      </div>
+    )
+  }
   return (
     <div ref={box} onClick={stop} className={styles.moreWrap}>
-      <div role="menu" aria-label={`${name} 더보기`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
+      <div role="menu" aria-label={`${name} 북마크, 경매장 시세`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
         <button type="button" role="menuitemcheckbox" aria-checked={pinned} tabIndex={open ? 0 : -1} onClick={() => s.toggleBookmark(item)}
           className={clsx(styles.moreItem, pinned && styles.moreItemOn)}><IconBookmark filled={pinned} />{pinned ? '북마크 해제' : '북마크'}</button>
         {auc && <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(name); setOpen(false) }}
@@ -141,11 +154,16 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
       </div>
       <div className={clsx(styles.bar, styles.barHover, open && styles.barOpen)}>
         {dye}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 더보기`}
-          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, open && styles.actOpen)}>더보기</button>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 북마크, 경매장 시세`}
+          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, open && styles.actOpen)}><Fit k="fitBoth" txt={'북마크\u00a0/\u00a0시세'} ico={<><IconBookmark filled={pinned} /><IconShopBag /></>} /></button>
       </div>
     </div>
   )
+}
+
+// 막대 칸 글자 — 칸이 글자보다 좁으면(1280 이하 PC, 절반, 태블릿의 좁은 카드) 글자 대신 아이콘. 칸마다 제 폭을 보는 container query(list.module.css 의 fit*)
+function Fit({ k, txt, ico }: { k: 'fitBm' | 'fitAuc' | 'fitBoth'; txt: string; ico: React.ReactNode }) {
+  return <span className={clsx(styles.fit, styles[k])}><span className={styles.fitTxt}>{txt}</span><span className={styles.fitIco} aria-hidden="true">{ico}</span></span>
 }
 
 // 전체·즐겨찾기처럼 부위가 섞인 리스트는 아이템 자신의 슬롯으로 착용 부위를 정한다.
