@@ -94,11 +94,11 @@ export const CAT_TO_SLOT: Record<string, string> = {
   title: 'title', medal: 'medal', // 칭호 · 훈장(부위 탭 · 코디 정보 칩 모두 하나씩)
 }
 // 경매장 시세 — 넥슨 웹 경매장의 이름 검색을 새 탭으로 연다(사용자 지시. 경매장은 로그인이 필요하고 다른 사이트 안에 넣을 수 없다).
-// 이름 끝의 (남)/(여)는 parser 가 붙인 것일 수 있어 떼고 찾는다(부분 일치 검색이라 원래 이름에 있어도 걸린다). 헤어 · 성형 · 피부는 경매장에 없다.
+// 헤어 · 성형 · 피부는 경매장에 없다.
 const AUCTION_SKIP = new Set(['hair', 'face', 'skin'])
 export const auctionable = (it: { slot: string; name?: string }) => !!it.name && !AUCTION_SKIP.has(it.slot)
 export const openAuction = (name: string) => {
-  const kw = name.replace(/\s*\((남|여)\)\s*$/, '').trim()
+  const kw = name.trim() // (남)/(여)까지가 경매장의 아이템 이름이다(사용자 지시)
   window.open(`https://auction.maplestory.nexon.com/buy?searchTab=condition&keyword=${encodeURIComponent(kw)}&isExactMatch=false&page=1&limit=20&sortType=PRICE_PER_ITEM_ASC&itemCategory=ALL_CATEGORIES`, '_blank', 'noopener')
 }
 export const SLOT_TO_CAT: Record<string, string> = {
