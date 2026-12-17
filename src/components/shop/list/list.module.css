@@ -130,23 +130,16 @@
 /* 마우스 기기(데스크톱 레이아웃) = hover 시 이름 자리에 겹쳐 나타남(같은 높이·위치) */
 @media (hover: hover) and (pointer: fine) {
   .barHover { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 3; width: auto; margin-top: 0; height: 18px; border: none; border-radius: 4px; transition: opacity .24s ease; opacity: 0; pointer-events: none; }
-  :global(.pb-cardwrap):hover .barHover, .barOpen { opacity: 1; pointer-events: auto; }
+  :global(.pb-cardwrap):hover .barHover { opacity: 1; pointer-events: auto; }
 }
 .act { flex: 1 1 0; min-width: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: light-dark(#8a8075, #9fa2aa); font-size: calc(12rem / 16); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
 .actM { font-size: calc(11rem / 16); }
-.actSplit { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 두 칸 사이의 세로 구분선 — [염색 | 더보기] */
-.actOpen { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); } /* [더보기] 창이 열려 있는 동안 */
-/* PC 카드 [더보기] 메뉴 — 막대 바로 위(막대 끝선 8 · 아래 6 + 높이 18 + 사이 4), 카드 안. 뜨고 질 때 투명도 + translateY(양방향) */
-.moreWrap { display: contents; }
-.moreMenu { position: absolute; left: 8px; right: 8px; bottom: 28px; z-index: 5; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: 1px solid light-dark(#f5e8ee, #573846); border-radius: 8px; background: light-dark(#fff, #303238); box-shadow: 0 8px 20px light-dark(rgba(42,37,33,.12), rgba(25, 22, 20, 0.192)); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .18s ease, transform .18s cubic-bezier(.45,0,.55,1); }
-.moreMenuOn { opacity: 1; transform: translateY(0); pointer-events: auto; transition-duration: .22s; }
-.moreItem { height: 30px; padding: 0 8px; display: flex; align-items: center; gap: 7px; border: none; border-radius: 5px; background: transparent; font-family: inherit; font-size: calc(12rem / 16); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; color: light-dark(#3d372f, #cacbd0); text-align: left; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
-.moreItem > svg { flex: 0 0 auto; width: 15px; height: 15px; color: light-dark(#8a8075, #9fa2aa); transition: color .2s ease; }
-.moreItemOn, .moreItemOn > svg { color: light-dark(#d76d9a, #d293ae); }
-@media (hover: hover) and (pointer: fine) {
-  .moreItem:hover { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); }
-  .moreItem:hover > svg { color: light-dark(#d76d9a, #d293ae); }
-}
+.actSplit { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 칸 사이의 세로 구분선 */
+/* PC 막대의 아이콘 칸(북마크, 경매장 시세) — 염색 옆은 좁은 고정 칸, 염색이 없으면 막대를 나눠 갖는다 */
+.actIco { flex: 0 0 30px; width: 30px; }
+.actIcoFill { flex: 1 1 0; width: auto; }
+.actIco > svg { width: 12px; height: 12px; }
+.actOn { color: light-dark(#d76d9a, #d293ae); } /* 북마크 켜짐 */
 /* 세트 보기 창(SetPop — PopBox 안). 머리 · 본문 · 칸은 카테고리 펼치기와 같은 값 */
 .setPop.setPop { box-shadow: 0 0 10px light-dark(rgba(42,37,33,.1), rgba(25, 22, 20, 0.16)), 0 10px 26px light-dark(rgba(42,37,33,.14), rgba(25, 22, 20, 0.224)); }
 .setHead { flex: 0 0 auto; min-width: 0; padding: 8px 10px; display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid light-dark(#f4efe8, #3e4048); }
