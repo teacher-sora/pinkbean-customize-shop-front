@@ -3,7 +3,7 @@
 import clsx from 'clsx'
 import { useRef } from 'react'
 import { labelBadgeImg, type ListItem } from '@/lib/core/data'
-import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, isDyeableSkin } from '@/lib/shopData'
+import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
 import ItemThumb from '../ItemThumb'
 import { isMultiCat, useShop, type ListMode } from '../ShopContext'
 import { IconStar, IconBadgeCollab, IconBadgeBoutique } from '../ui/Icons'
@@ -106,6 +106,9 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
           <button type="button" onClick={pin} title={pinned ? '북마크 해제' : '북마크에 담기'} aria-label="북마크" className={clsx('pb-cardact', styles.act, pinned && styles.actPinned)}>북마크</button>
           {dyeable && (
             <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act, styles.actDye)}>{isDot ? '점 위치' : '염색'}</button>
+          )}
+          {auctionable(item) && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); openAuction(name) }} title={`${name} 경매장 시세 보기(새 탭)`} aria-label="경매장 시세" className={clsx('pb-cardact', styles.act, styles.actDye)}>시세</button>
           )}
         </div>
         )}

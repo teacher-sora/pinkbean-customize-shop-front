@@ -135,7 +135,7 @@
 .act { flex: 1 1 0; min-width: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: light-dark(#8a8075, #9fa2aa); font-size: calc(12rem / 16); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
 .actM { font-size: calc(11rem / 16); }
 .actPinned { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); }
-.actDye { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 두 칸 사이의 세로 구분선 — [북마크 | 염색], 광장 카드 [가져오기 | ♡](PlazaCard — 사용자 지시) */
+.actDye { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 칸 사이의 세로 구분선 — [북마크 | 염색 | 시세] */
 /* 세트 보기 창(SetPop — PopBox 안). 머리 · 본문 · 칸은 카테고리 펼치기와 같은 값 */
 .setPop.setPop { box-shadow: 0 0 10px light-dark(rgba(42,37,33,.1), rgba(25, 22, 20, 0.16)), 0 10px 26px light-dark(rgba(42,37,33,.14), rgba(25, 22, 20, 0.224)); }
 .setHead { flex: 0 0 auto; min-width: 0; padding: 8px 10px; display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid light-dark(#f4efe8, #3e4048); }
