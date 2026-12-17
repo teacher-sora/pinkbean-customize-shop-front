@@ -155,7 +155,7 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
       <div className={clsx(styles.bar, styles.barHover, open && styles.barOpen)}>
         {dye}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 북마크, 경매장 시세`}
-          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, open && styles.actOpen)}>북마크/시세</button>
+          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, open && styles.actOpen)}>북마크&nbsp;/&nbsp;시세</button>
       </div>
     </div>
   )
