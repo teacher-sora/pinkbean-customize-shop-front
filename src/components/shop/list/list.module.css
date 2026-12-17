@@ -142,6 +142,9 @@
 @container (max-width: 2.8em) { .fitBm .fitTxt { display: none; } .fitBm .fitIco { display: flex; } }
 @container (max-width: 4.6em) { .fitAuc .fitTxt { display: none; } .fitAuc .fitIco { display: flex; } }
 @container (max-width: 5.1em) { .fitBoth .fitTxt { display: none; } .fitBoth .fitIco { display: flex; } }
+/* 아주 좁은 절반 화면(카드 56 안팎) — 아이콘을 줄이고, 그래도 좁으면 묶음은 북마크 아이콘 하나만 */
+@container (max-width: 2.3em) { .fitIco { gap: 1px; } .fitIco > svg { width: 10px; height: 10px; } }
+@container (max-width: 1.8em) { .fitBoth .fitIco > svg + svg { display: none; } }
 .actSplit { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 칸 사이의 세로 구분선 */
 .actOpen { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); } /* [북마크/시세] 창이 열려 있는 동안, 켜진 [북마크] */
 /* PC 카드 [북마크/시세] 메뉴 — 막대 바로 위(막대 끝선 8 · 아래 6 + 높이 18 + 사이 4), 카드 안. 뜨고 질 때 투명도 + translateY(양방향) */
