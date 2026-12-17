@@ -139,8 +139,8 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
       <div className={clsx(styles.bar, styles.barHover)}>
         {dye}
         <button type="button" onClick={mark} aria-pressed={pinned} title={`${name} ${pinned ? '북마크 해제' : '북마크'}`}
-          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, pinned && styles.actOpen)}>북마크</button>
-        {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actSplit)}>경매장 시세</button>}
+          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, pinned && styles.actOpen)}><Fit k="fitBm" txt="북마크" ico={<IconBookmark filled={pinned} />} /></button>
+        {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actFit, styles.actSplit)}><Fit k="fitAuc" txt="경매장 시세" ico={<IconShopBag />} /></button>}
       </div>
     )
   }
@@ -155,10 +155,15 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
       <div className={clsx(styles.bar, styles.barHover, open && styles.barOpen)}>
         {dye}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 북마크, 경매장 시세`}
-          className={clsx('pb-cardact', styles.act, !!dye && styles.actSplit, open && styles.actOpen)}>북마크&nbsp;/&nbsp;시세</button>
+          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, open && styles.actOpen)}><Fit k="fitBoth" txt={'북마크\u00a0/\u00a0시세'} ico={<><IconBookmark filled={pinned} /><IconShopBag /></>} /></button>
       </div>
     </div>
   )
+}
+
+// 막대 칸 글자 — 칸이 글자보다 좁으면(1280 이하 PC, 절반, 태블릿의 좁은 카드) 글자 대신 아이콘. 칸마다 제 폭을 보는 container query(list.module.css 의 fit*)
+function Fit({ k, txt, ico }: { k: 'fitBm' | 'fitAuc' | 'fitBoth'; txt: string; ico: React.ReactNode }) {
+  return <span className={clsx(styles.fit, styles[k])}><span className={styles.fitTxt}>{txt}</span><span className={styles.fitIco} aria-hidden="true">{ico}</span></span>
 }
 
 // 전체·즐겨찾기처럼 부위가 섞인 리스트는 아이템 자신의 슬롯으로 착용 부위를 정한다.
