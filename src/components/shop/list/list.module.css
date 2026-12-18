@@ -134,7 +134,7 @@
 }
 .act { flex: 1 1 0; min-width: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: light-dark(#8a8075, #9fa2aa); font-size: calc(12rem / 16); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
 .actM { font-size: calc(11rem / 16); }
-/* 막대 칸 글자 → 좁으면 아이콘(ItemCard Fit). 문턱은 글자 폭 + 여유(12px 글자 기준 북마크 29, 경매장 시세 51, 북마크 / 시세 57) */
+/* 막대 칸 글자 → 좁으면 아이콘(ItemCard Fit). 문턱은 글자 폭 + 여유(12px 글자 기준 북마크 29, 경매장 시세 51, 시세 / 북마크 57) */
 .fit { display: contents; }
 .fitIco { display: none; align-items: center; gap: 3px; }
 .fitIco > svg { width: 12px; height: 12px; }
@@ -146,8 +146,8 @@
 @container (max-width: 2.3em) { .fitIco { gap: 1px; } .fitIco > svg { width: 10px; height: 10px; } }
 @container (max-width: 1.8em) { .fitBoth .fitIco > svg + svg { display: none; } }
 .actSplit { border-left: 1px solid light-dark(#f4efe8, #3e4048); } /* 막대 칸 사이의 세로 구분선 */
-.actOpen { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); } /* [북마크/시세] 창이 열려 있는 동안, 켜진 [북마크] */
-/* PC 카드 [북마크/시세] 메뉴 — 막대 바로 위(막대 끝선 8 · 아래 6 + 높이 18 + 사이 4), 카드 안. 뜨고 질 때 투명도 + translateY(양방향) */
+.actOpen { background: light-dark(#fdf1f6, #4e323e); color: light-dark(#d76d9a, #d293ae); } /* [시세 / 북마크] 창이 열려 있는 동안, 켜진 [북마크] */
+/* PC 카드 [시세 / 북마크] 메뉴 — 막대 바로 위(막대 끝선 8 · 아래 6 + 높이 18 + 사이 4), 카드 안. 뜨고 질 때 투명도 + translateY(양방향) */
 .moreWrap { display: contents; }
 .moreMenu { position: absolute; left: 8px; right: 8px; bottom: 28px; z-index: 5; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: 1px solid light-dark(#f5e8ee, #573846); border-radius: 8px; background: light-dark(#fff, #303238); box-shadow: 0 8px 20px light-dark(rgba(42,37,33,.12), rgba(25, 22, 20, 0.192)); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .18s ease, transform .18s cubic-bezier(.45,0,.55,1); }
 .moreMenuOn { opacity: 1; transform: translateY(0); pointer-events: auto; transition-duration: .22s; }
