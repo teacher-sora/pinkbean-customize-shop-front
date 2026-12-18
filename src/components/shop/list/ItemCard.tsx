@@ -34,7 +34,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot)
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
   // 그림 = 입기, 아래 이름 줄 전체 = 아이템 시트(list/ItemSheet — 염색 · 북마크 · 코디 룩북 · 세트가 한 줄에 하나씩 큰 단추).
-  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [염색 | 북마크/시세] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
+  // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [시세 / 북마크 | 염색] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
   // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
   const kindBadge = !item.label && item.kind ? item.kind : null
   const badgeKind: 'master' | 'special' | 'cash' | null =
@@ -104,7 +104,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
         {mobile ? <ItemNameRow item={item} name={name} /> : <div className={styles.name}>{name}</div>}
         {!mobile && (
         <CardMore item={item} name={name} pinned={pinned} dye={dyeable && (
-          <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act)}>{isDot ? '점 위치' : '염색'}</button>
+          <button type="button" onClick={dye} title={`${name} 색 바꾸기`} aria-label={isDot ? '점 위치' : '염색'} className={clsx('pb-cardact', styles.act, styles.actSplit)}>{isDot ? '점 위치' : '염색'}</button>
         )} />
         )}
       </div>
@@ -112,8 +112,8 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   )
 }
 
-// PC 카드 hover 막대 — 할 일(염색, 북마크, 경매장 시세)이 두 개 이하면 막대에 그대로 늘어놓고([염색 | 북마크], [북마크 | 경매장 시세]),
-// 셋이면 염색은 그대로 두고 나머지 둘을 [북마크/시세] 하나로 묶는다(사용자 지시). 누르면 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [북마크] [경매장 시세].
+// PC 카드 hover 막대 — 할 일(경매장 시세, 북마크, 염색)이 두 개 이하면 막대에 그대로 늘어놓고([북마크 | 염색], [경매장 시세 | 북마크]),
+// 셋이면 나머지 둘을 [시세 / 북마크] 하나로 묶는다. 염색은 늘 맨 오른쪽(사용자 지시). 묶음을 누르면 막대 바로 위, 카드 안에 붙는 작은 메뉴(막대와 같은 좌우 끝선)에 [경매장 시세] [북마크].
 // 카드 안에 두어 마우스를 메뉴로 옮겨도 카드 hover(막대)가 풀리지 않고, 카드 밖으로 넘치지 않아 자리 계산이 없다.
 // 북마크는 눌러도 메뉴가 그대로라 켜짐(분홍)이 바로 보이고, 경매장 시세는 새 탭을 열고 닫는다. 바깥 누름 · Esc · 마우스가 카드 밖으로 나가면 닫힌다.
 // 메뉴 안의 누름은 카드의 입기로 넘기지 않는다.
@@ -137,25 +137,25 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
     const sise = (e: React.MouseEvent) => { e.stopPropagation(); openAuction(name) }
     return (
       <div className={clsx(styles.bar, styles.barHover)}>
-        {dye}
+        {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actFit)}><Fit k="fitAuc" txt="경매장 시세" ico={<IconShopBag />} /></button>}
         <button type="button" onClick={mark} aria-pressed={pinned} title={`${name} ${pinned ? '북마크 해제' : '북마크'}`}
-          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, pinned && styles.actOpen)}><Fit k="fitBm" txt="북마크" ico={<IconBookmark filled={pinned} />} /></button>
-        {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actFit, styles.actSplit)}><Fit k="fitAuc" txt="경매장 시세" ico={<IconShopBag />} /></button>}
+          className={clsx('pb-cardact', styles.act, styles.actFit, auc && styles.actSplit, pinned && styles.actOpen)}><Fit k="fitBm" txt="북마크" ico={<IconBookmark filled={pinned} />} /></button>
+        {dye}
       </div>
     )
   }
   return (
     <div ref={box} onClick={stop} className={styles.moreWrap}>
-      <div role="menu" aria-label={`${name} 북마크, 경매장 시세`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
+      <div role="menu" aria-label={`${name} 경매장 시세, 북마크`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(name); setOpen(false) }}
+          className={styles.moreItem}><IconShopBag size={15} />경매장 시세</button>
         <button type="button" role="menuitemcheckbox" aria-checked={pinned} tabIndex={open ? 0 : -1} onClick={() => s.toggleBookmark(item)}
           className={clsx(styles.moreItem, pinned && styles.moreItemOn)}><IconBookmark filled={pinned} />{pinned ? '북마크 해제' : '북마크'}</button>
-        {auc && <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(name); setOpen(false) }}
-          className={styles.moreItem}><IconShopBag size={15} />경매장 시세</button>}
       </div>
       <div className={clsx(styles.bar, styles.barHover, open && styles.barOpen)}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 경매장 시세, 북마크`}
+          className={clsx('pb-cardact', styles.act, styles.actFit, open && styles.actOpen)}><Fit k="fitBoth" txt={'시세\u00a0/\u00a0북마크'} ico={<><IconShopBag /><IconBookmark filled={pinned} /></>} /></button>
         {dye}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} title={`${name} 북마크, 경매장 시세`}
-          className={clsx('pb-cardact', styles.act, styles.actFit, !!dye && styles.actSplit, open && styles.actOpen)}><Fit k="fitBoth" txt={'북마크\u00a0/\u00a0시세'} ico={<><IconBookmark filled={pinned} /><IconShopBag /></>} /></button>
       </div>
     </div>
   )
