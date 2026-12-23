@@ -37,13 +37,13 @@ export function foldList(l: ListItem[]): ListItem[] {
 // 짝은 둘 가운데 먼저(최신순) 나오는 자리에 선다. 이름이 정확히 같은 일반 크기가 없으면 그대로 둔다.
 const BIG = /\s*\(L\)$/
 // 목록 정렬(보기 설정의 '정렬' — 사용자 지시). 코디 탭 목록만(AI 코디 검색은 검색 순서 그대로).
-//  · 기본순 = 마라벨 → 스라벨 → 캐시 → 일반(사용자 지시), 같은 칸 안은 최신순(같은 시즌이면 라벨 기수가 큰 것 먼저). 정렬 뒤 세트끼리 모은다(ShopContext)
+//  · 부위순(base) = 마라벨 → 스라벨 → 캐시 → 일반(사용자 지시), 같은 칸 안은 최신순(같은 시즌이면 라벨 기수가 큰 것 먼저). 정렬 뒤 세트끼리 모은다(ShopContext)
 //  · 인기순 = 코디 룩북 표본에서 그 아이템을 입은 코디가 많은 순(lib/looks 색인 — 카드의 '코디 N' 칩과 같은 수). 같으면 목록 순서
 //  · 최신순 = 라벨과 상관없이 이번 패치 신규(NEW, catalog/new.json) → 지난 시즌 신규(최근 시즌부터, catalog/released.json) → 나머지는 id 큰 순.
 //    ★ 앞으로의 규칙(사용자 지시): 신규 아이템의 id 는 출시 순서가 아니다(옛 번호대를 다시 쓴다) — id 만으로는 최신을 알 수 없어 신규가 먼저다.
 //      시즌이 바뀌어 NEW 라벨이 떼어져도 그 시즌의 신규는 다른 아이템보다 앞이다(파서가 시즌마다 released.json 에 쌓는다 — parser ARCHITECTURE).
 //    여러 부위를 한 목록으로 볼 때(전체 · 즐겨찾기 · 신규) id 는 같은 부위 안에서만 비교한다 — 부위마다 번호대가 달라 섞으면 무기가 늘 먼저 온다. 부위 순서는 목록 그대로
-//  · slotRank(slot → 순위)를 주면(전체의 기본순 — 사용자 지시) 기본순은 그 부위 순서(헤어 ~ 라이딩, 부위 줄 순서)가 먼저이고, 라벨 칸 · 최신순은 부위 안에서만 따진다
+//  · slotRank(slot → 순위)를 주면(전체 · 신규의 부위순 — 사용자 지시) 부위순은 그 부위 순서(헤어 ~ 라이딩, 부위 줄 순서)가 먼저이고, 라벨 칸 · 최신순은 부위 안에서만 따진다
 export type ListSort = 'base' | 'popular' | 'recent'
 const labelRank = (it: ListItem) => (it.label === 'master' ? 0 : it.label === 'special' ? 1 : it.isCash ? 2 : 3)
 export function sortItems (list: ListItem[], mode: ListSort, o: { counts?: Record<string, number>; released?: Map<string, number>; newIds?: Set<string>; slotRank?: Map<string, number> }): ListItem[] {
