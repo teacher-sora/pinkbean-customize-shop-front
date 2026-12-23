@@ -107,6 +107,7 @@ export interface ListItem {
   labelGen?: number           // 마라벨 · 스라벨의 기수(loadLabels 의 gen) — 이름 검색 '마라벨1기' · '스라벨161' 이 본다(lib/nameSearch labelQuery)
   kind?: 'collab' | 'boutique' // 콜라보(원본 collabo 표시) · 부티크(loadLabels) — 필터와 카드 왼쪽 아래 표시가 본다. 라벨이 있으면 붙지 않는다(라벨 → 콜라보 → 부티크)
   kindName?: string           // 콜라보면 IP('블루 아카이브' — 이름표가 있을 때만), 부티크면 상자 이름('펌킨 캔디 팟') — 이름 검색이 함께 본다
+  sale?: SaleCoupon[]         // 헤어 · 성형: 지금 캐시샵에서 이 색 묶음을 고를 수 있는 쿠폰(loadBeautySale) — 카드 왼쪽 아래 표식과 필터 '판매중'이 본다
 }
 
 export interface SlotSummary {
@@ -357,6 +358,33 @@ export function loadSetMembers(): Promise<SetMembers> {
   }
   return setMembersPromise
 }
+// 캐시샵에서 지금 파는 헤어 · 성형 표(parser scripts/beauty-sale-build.py → CDN catalog/beauty-sale.json, 5KB)
+//   = { coupons: [[쿠폰 이름, 값, 끝 날 YYYYMMDD(0 = 없음)]…], hair · face: { colorGroup: [쿠폰 번호…] } }.
+// 지금 파는 헤어 · 성형 쿠폰은 모두 고르는 쿠폰이라 목록이 원본에 없어, 공식 캐시샵 공지(판매중)에서 읽은 것이다. 끝 날이 지난 쿠폰은 여기서 뺀다
+// (표를 만든 뒤 날이 지나도 맞게). 헤어 · 성형 목록과 함께 받는다(loadSlot). 없거나 실패하면 빈 표(표식 없이 목록은 그대로 — 실패는 기억하지 않는다)
+export type SaleCoupon = { name: string; price: number; end: number }
+type BeautySale = Record<string, Map<number, SaleCoupon[]>>
+let salePromise: Promise<BeautySale> | null = null
+export function loadBeautySale(): Promise<BeautySale> {
+  if (!salePromise) {
+    type Raw = { coupons?: [string, number, number][]; hair?: Record<string, number[]>; face?: Record<string, number[]> }
+    const d0 = new Date(), today = d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()
+    salePromise = fetch(url('catalog/beauty-sale.json'), FRESH).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((d: Raw) => {
+      const cs = (d.coupons ?? []).map(([name, price, end]) => (!end || end >= today ? { name, price, end } : null))
+      const out: BeautySale = {}
+      for (const slot of ['hair', 'face'] as const) {
+        const m = new Map<number, SaleCoupon[]>()
+        for (const [cg, ix] of Object.entries(d[slot] ?? {})) {
+          const live = ix.map((i) => cs[i]).filter((c): c is SaleCoupon => !!c).sort((a, b) => a.price - b.price)
+          if (live.length) m.set(Number(cg), live)
+        }
+        out[slot] = m
+      }
+      return out
+    }).catch(() => { salePromise = null; return {} })
+  }
+  return salePromise
+}
 // 경매장 검색어 표(parser scripts/auction-build.py → CDN catalog/auction.json) = { v: 1, kw: { 아이템 id: 검색어 } } — lib/auction 이 쓴다.
 // 아이템 이름과 다른 것만 있다(교환권 · 세트 교환권 · 헤어 · 성형 쿠폰). 실패하면 빈 표(아이템 이름으로 찾는다)
 let auctionPromise: Promise<Record<string, string>> | null = null
@@ -382,6 +410,7 @@ export function loadSlot(file: string): Promise<ListItem[]> {
   if (!p) {
     const labels = loadLabels() // 목록과 함께 받는다(기다리는 시간이 겹치게)
     const sets = loadSets()
+    const sale = /slots\/(hair|face)\.json$/.test(file) ? loadBeautySale() : null
     p = stagedRel(file).then((rel) => pre<ListItem[]>(rel, () => fetch(url(rel), FRESH).then((r) => r.json()))).then((items: ListItem[]) => {
       for (const it of items) { const mu = (it as { metaUrl?: string }).metaUrl; if (mu) ridingMetaUrl.set(it.id, mu) }
       // 같은 동작 목록은 한 배열을 함께 쓴다 — JSON 은 아이템마다 같은 글자를 새로 만든다(무기 3,961개의 동작 목록은 365가지뿐인데
@@ -418,8 +447,13 @@ export function loadSlot(file: string): Promise<ListItem[]> {
         return dup ? items.map((it) => (dup[it.id] ? { ...it, dupId: dup[it.id] } : it)) : items
       }
       if (first.colorGroup == null) return items
-      const dup = (await loadBeautyDups())[first.slot] || {}
-      return items.map((it) => (it.colorGroup != null && dup[it.colorGroup] != null ? { ...it, dupOf: dup[it.colorGroup] } : it))
+      const [dups, sold] = await Promise.all([loadBeautyDups(), sale])
+      const dup = dups[first.slot] || {}, sl = sold?.[first.slot]
+      return items.map((it) => {
+        if (it.colorGroup == null) return it
+        const d = dup[it.colorGroup], c = sl?.get(it.colorGroup)
+        return d == null && !c ? it : { ...it, ...(d != null ? { dupOf: d } : {}), ...(c ? { sale: c } : {}) }
+      })
     })
     slotCache.set(file, p)
     // 실패는 남기지 않는다 — 망이 한 번 끊겼다고 그 부위 목록이 새로고침 전까지 계속 비지 않게(다음에 부르면 다시 받는다)

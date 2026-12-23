@@ -68,6 +68,10 @@ export const IconBadgeCollab = ({ className }: { className?: string }) => (
 export const IconBadgeBoutique = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="currentColor" /><path d="M4 6.2h8v2.1H4zM4.8 8.3h6.4v3.9H4.8z" fill="var(--pb-mark-fg, #fff)" /><path d="M8 6.2v6" stroke="currentColor" strokeWidth="1.2" /><path d="M8 6.1C6.9 4.4 5.2 4.6 5.6 5.6c.3.6 1.4.6 2.4.5M8 6.1c1.1-1.7 2.8-1.5 2.4-.5-.3.6-1.4.6-2.4.5" fill="none" stroke="var(--pb-mark-fg, #fff)" strokeWidth="1.1" strokeLinecap="round" /></svg>
 )
+// 판매 중(헤어 · 성형 — 지금 캐시샵 쿠폰으로 고를 수 있다) = 가격표(쇼핑백은 경매장 시세 IconShopBag 이다)
+export const IconBadgeSale = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="currentColor" /><path d="M4.2 8.4V4.9c0-.4.3-.7.7-.7h3.5l3.5 3.5a.8.8 0 0 1 0 1.1l-3.1 3.1a.8.8 0 0 1-1.1 0z" fill="var(--pb-mark-fg, #fff)" /><circle cx="6.3" cy="6.3" r=".95" fill="currentColor" /></svg>
+)
 export const IconUndo = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
 )

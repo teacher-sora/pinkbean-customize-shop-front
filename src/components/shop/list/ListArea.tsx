@@ -12,7 +12,7 @@ import { labelBadgeImg, type ListItem } from '@/lib/core/data'
 import { ITEM_KINDS, ITEM_KIND_ROWS, MOBILE_GRID, type ListSort } from '@/lib/shopData'
 import { useShop, type GenderFilter, type ListMode, type ListDir, type ListZoom } from '../ShopContext'
 import { Seg, SegStack, type SegOpt } from '../ui/controls'
-import { IconCaretDown, IconSearch, IconDirX, IconDirY, IconBadgeCollab, IconBadgeBoutique } from '../ui/Icons'
+import { IconCaretDown, IconSearch, IconDirX, IconDirY, IconBadgeCollab, IconBadgeBoutique, IconBadgeSale } from '../ui/Icons'
 import { CatTabsM, StickyBarM } from '../nav/BottomNav'
 import ItemCard, { catOf } from './ItemCard'
 import { SetHoverHost } from './SetPop'
@@ -271,13 +271,14 @@ export function usePagerY(vpRef: React.RefObject<HTMLDivElement | null>, on: boo
   }, [on, idx, key, pageCount, geo])
 }
 
-// 필터 칸 앞 표시 = 카드 왼쪽 아래 표시와 같은 그림(마라벨 · 스라벨 · 캐시 = WZ 배지, 콜라보 · 부티크 = ui/Icons) — 카드에서 본 표시로 바로 고른다
+// 필터 칸 앞 표시 = 카드 왼쪽 아래 표시와 같은 그림(마라벨 · 스라벨 · 캐시 = WZ 배지, 콜라보 · 부티크 · 판매 = ui/Icons) — 카드에서 본 표시로 바로 고른다
 const KIND_MARK: Record<string, React.ReactNode> = {
   master: <img {...labelBadgeImg('master')} alt="" draggable={false} />,
   special: <img {...labelBadgeImg('special')} alt="" draggable={false} />,
   cash: <img {...labelBadgeImg('cash')} alt="" data-mark="cash" draggable={false} />,
   collab: <IconBadgeCollab />,
   boutique: <IconBadgeBoutique />,
+  sale: <IconBadgeSale />,
 }
 const KIND_OPTS: SegOpt<string>[] = ITEM_KINDS.map((k) => ({ v: k.v, l: k.l, t: k.t, mark: KIND_MARK[k.v] }))
 
