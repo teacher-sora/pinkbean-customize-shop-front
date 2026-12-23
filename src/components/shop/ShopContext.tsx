@@ -1042,8 +1042,13 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     else if (activeCat === 'new') out = out.filter((it) => newIds.has(it.id))
     else if (activeCat === CHAT_TAB) out = out.filter((it) => it.slot === 'nameTag' || it.slot === 'chatBalloon') // 명찰/말풍선 탭은 두 부위를 함께 보인다
     else if (activeCat !== 'all') out = out.filter((it) => it.slot === CAT_TO_SLOT[activeCat])
-    return byKind(byGender(out, genderFilter), kindFilter)
-  }, [searchResults, activeCat, favorites, newIds, byGender, genderFilter, byKind, kindFilter])
+    out = byKind(byGender(out, genderFilter), kindFilter)
+    // 정렬은 코디 탭과 같은 칸(사용자 지시). 부위순 = 여러 부위를 묶은 탭에서 부위 줄 순서로 모으고 부위 안은 검색이 준 순서(관련도) 그대로,
+    // 한 부위 탭은 검색 순서 그대로. 인기순 · 최신순은 코디 탭과 같은 shopData.sortItems
+    if (listSort !== 'base') return sortItems(out, listSort, { ...sortData, newIds })
+    if (!isMultiCat(activeCat)) return out
+    return out.map((it, i) => [it, allSlots.get(it.slot) ?? Infinity, i] as const).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0])
+  }, [searchResults, activeCat, favorites, newIds, byGender, genderFilter, byKind, kindFilter, listSort, sortData, allSlots])
   // 정렬은 **화면에 들어올 때 한 번만** 확정한다 — 좋아요를 누를 때마다 카드가 자리를 바꾸면 보던 곳을 잃는다.
   // 같은 (분류·검색어·정렬·목록 세대) 안에서는 처음 잡은 순서를 그대로 쓰고, 그 사이 새로 생긴 글(내 등록)만 맨 앞에 붙는다.
   const plazaOrder = useRef<{ key: string; ids: string[] }>({ key: '', ids: [] })

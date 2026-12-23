@@ -13,10 +13,15 @@
 .plaza.wrapM { min-width: 64px; }
 .plaza .inputM { padding-right: 10px; color: light-dark(#3d372f, #cacbd0); }
 @media (max-width: 300px) { .plaza.wrapM { min-width: 0; } }
-/* 검색 버튼(go) — 칸 오른쪽 안, 위아래 4. 면 · 크기는 프리셋 불러오기 버튼(preset .loadBtnM · .loadBtnPc)과 같다.
-   입력 글자와 지우기 x 는 버튼 자리(4 + 30 + 띄움)만큼 왼쪽으로 비킨다 */
-.go { position: absolute; z-index: 1; right: 4px; top: 50%; width: 30px; height: 26px; margin-top: -13px; display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 4px; background: light-dark(#ec86ac, #d15785); color: light-dark(#fff, #ececef); cursor: pointer; }
-.goM { height: 24px; margin-top: -12px; }
-.hasGo input { padding-right: 40px; }
-.hasGo input:not(:placeholder-shown) { padding-right: 64px; }
-.hasGo [aria-label="입력 지우기"] { right: 36px; }
+/* 돋보기 없는 칸(프리셋 불러오기) — 글이 칸 왼쪽 끝부터. 글자색은 박아 둔다(광장과 같다) */
+.noLead .input { padding-left: 10px; color: light-dark(#3d372f, #cacbd0); }
+.noLead .inputM { padding-left: 11px; color: light-dark(#3d372f, #cacbd0); }
+/* 칸 안 버튼(go) — 정사각, 위 · 아래 · 오른쪽 띄움이 4 로 같다(PC 34 칸 = 26, 모바일 32 칸 = 24). 아이콘은 가운데.
+   입력 글자와 지우기 x 는 버튼 자리(4 + 버튼 + 띄움)만큼 왼쪽으로 비킨다 */
+.go { position: absolute; z-index: 1; right: 4px; top: 50%; width: 26px; height: 26px; margin-top: -13px; display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 4px; background: light-dark(#ec86ac, #d15785); color: light-dark(#fff, #ececef); cursor: pointer; }
+.go > svg { flex: none; display: block; }
+.goM { width: 24px; height: 24px; margin-top: -12px; }
+.busy { background: light-dark(#f0aecb, #d676a0); cursor: default; } /* 불러오는 중: 바탕을 연하게 */
+.hasGo input { padding-right: 36px; }
+.hasGo input:not(:placeholder-shown) { padding-right: 60px; }
+.hasGo [aria-label="입력 지우기"] { right: 32px; }

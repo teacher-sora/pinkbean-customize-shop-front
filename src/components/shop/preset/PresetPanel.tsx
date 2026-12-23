@@ -4,6 +4,7 @@
 
 import clsx from 'clsx'
 import CountChip from '../frame/CountChip'
+import SearchBox, { searchInputClass } from '../frame/SearchBox'
 import { CatTabsM, StickyBarM } from '../nav/BottomNav'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { watchSize } from '@/lib/sizeWatch'
@@ -135,7 +136,15 @@ export default function PresetPanel({ mobile }: { mobile: boolean }) {
   }, [sorting])
   const toggleSort = () => setSorting((v) => { if (!v) s.notify('카드를 끌어 순서를 바꿔요'); return !v })
   const dnd = usePresetDrag(sorting, s.presets.map((p) => p.id), gridRef, boxRef, s.reorderPresets, styles.dragging, `${mobile ? 'm' : narrow ? 'n' : 'pc'}${dir}`)
-  // 켜짐 = 채운 핑크 + '완료'. 두 문구를 한 칸에 겹쳐 폭이 바뀌지 않는다(불러오기 버튼과 같다)
+  // 불러오기 칸: 목록 머리의 검색 칸과 같은 부품(frame/SearchBox — 사용자 지시: 한 부품에서 파생). 돋보기 없이, 칸 안 버튼은 불러오기 아이콘.
+  // 불러오기는 아이콘 버튼(글자 버튼이면 비교 중 좁은 머리에서 입력 칸이 26px 까지 눌렸다)
+  const importBox = (m: boolean) => (
+    <SearchBox mobile={m} narrow={!m && narrow} lead={false} className={m ? undefined : styles.importAt}
+      go={s.importFetch} goIcon={<IconImport size={15} />} goLabel="불러오기" goTitle={m ? '불러오기' : s.importing ? '불러오는 중' : '닉네임 또는 공유 링크로 코디 불러오기'} busy={s.importing}>
+      <input data-guide="nick" value={s.nickInput} onChange={(e) => s.setNickInput(e.target.value)} onKeyDown={onKey} placeholder="닉네임, 공유 링크 입력" aria-label="닉네임 또는 공유 링크" className={searchInputClass(m)} />
+    </SearchBox>
+  )
+  // 켜짐 = 채운 핑크 + '완료'. 두 문구를 한 칸에 겹쳐 폭이 바뀌지 않는다
   const sortBtn = (
     <button type="button" data-guide="sort" onClick={toggleSort} aria-pressed={sorting} title={sorting ? '순서 변경 끝내기' : '카드를 끌어 순서 바꾸기'}
       className={clsx(styles.sortBtn, sorting && styles.sortOn)}>
@@ -185,11 +194,7 @@ export default function PresetPanel({ mobile }: { mobile: boolean }) {
         <CatTabsM jump />
         <div className={styles.headerM}>
           {viewM}{chip}<MoveBtn mobile />
-          {/* 불러오기: 입력과 버튼을 한 칸에 묶는다(아래 PC 와 같은 모양) */}
-          <div className={clsx(styles.importBox, styles.importBoxM)}>
-            <input data-guide="nick" value={s.nickInput} onChange={(e) => s.setNickInput(e.target.value)} onKeyDown={onKey} placeholder="닉네임, 공유 링크 입력" aria-label="닉네임 또는 공유 링크" className={styles.importField} />
-            <button type="button" onClick={s.importFetch} disabled={s.importing} title="불러오기" aria-label="불러오기" aria-busy={s.importing || undefined} className={clsx('pb-solid', styles.loadBtnM, s.importing && styles.busy)}><IconImport size={15} /></button>
-          </div>
+          {importBox(true)}
         </div>
         <div className={styles.hrM} />
         </StickyBarM>
@@ -204,13 +209,7 @@ export default function PresetPanel({ mobile }: { mobile: boolean }) {
         <div className={styles.groupA}>{chip}{sortBtn}{dirSeg}</div>
         <div className={styles.groupB}>
           <MoveBtn mobile={false} />
-          {/* 불러오기: 입력 + 채운 아이콘 버튼을 한 테두리 안에(모바일과 같은 모양). 칸의 생김새는 다른 탭의 검색 칸과 같다 */}
-          <div className={clsx(styles.importBox, narrow && styles.importBoxNarrow)}>
-            <input data-guide="nick" value={s.nickInput} onChange={(e) => s.setNickInput(e.target.value)} onKeyDown={onKey} placeholder="닉네임, 공유 링크 입력" aria-label="닉네임 또는 공유 링크" className={styles.importField} />
-            {/* 불러오기는 아이콘 버튼(모바일과 같은 부품 — 사용자 지시: 글자 버튼이면 비교 중 좁은 머리에서 입력 칸이 26px 까지 눌렸다) */}
-            <button type="button" onClick={s.importFetch} disabled={s.importing} title={s.importing ? '불러오는 중' : '닉네임 또는 공유 링크로 코디 불러오기'} aria-label="불러오기" aria-busy={s.importing || undefined}
-              className={clsx('pb-solid', styles.loadBtnM, styles.loadBtnPc, s.importing && styles.busy)}><IconImport size={15} /></button>
-          </div>
+          {importBox(false)}
         </div>
       </div>
       <div className={styles.hr} />
