@@ -9,13 +9,14 @@ import type { Cat } from '@/lib/catalog'
 // 시각적 중복 폴딩:
 //  - 헤어/성형(colorGroup 있음): 그룹당 1개, 대표 = 그룹 내 최저 id(= 검정 color 0). 나머지 색은
 //    CDN에서 안 받고, 웹의 "염색" 기능이 유저 설정으로 색을 계산한다.
-//  - 장비(colorGroup 없음): 이름당 1개(남/여·재출시 동명·동일외형 중복 제거), 대표 = 최저 id.
+//  - 장비(colorGroup 없음): 이름 · 라벨 · 캐시 여부당 1개(남/여·재출시 동명·동일외형 중복 제거), 대표 = 최저 id.
 export function foldList(l: ListItem[]): ListItem[] {
   if (!l.length) return l
   const hasColor = l[0].colorGroup != null
   // 장비는 이름 + 라벨로 묶는다 — 스페셜 라벨과 일반 아이템은 이름이 같아도 그림이 다른 다른 아이템이다(양머리 수건 01002447 · 01004689, 사용자 제보).
+  // 캐시와 메소도 따로다 — 게임이 메소 아이템의 캐시판을 같은 이름 · 같은 그림으로 따로 내는데(뾰족귀 모자 01004057 메소 · 01006241 캐시) 염색 · 레벨이 달라 둘 다 고른다(사용자 지시).
   // 명찰 · 말풍선 · 훈장 · 칭호는 그림(아틀라스)까지 — 이름이 같아도 그림이 다른 훈장 14 · 칭호 5가 있다
-  const keyOf = (it: ListItem) => (hasColor ? `g${it.colorGroup}` : `n${it.name ?? it.id}|${it.label ?? ''}|${it.chatUi?.atlas ?? ''}`)
+  const keyOf = (it: ListItem) => (hasColor ? `g${it.colorGroup}` : `n${it.name ?? it.id}|${it.label ?? ''}|${it.isCash ? 'c' : ''}|${it.chatUi?.atlas ?? ''}`)
   const rep = new Map<string, ListItem>()
   for (const it of l) {
     if (it.dupOf != null || it.dupId) continue // 복제(헤어 · 성형의 복제 묶음, 그 밖의 재출시 복제)는 목록에 내지 않는다(원본이 같은 그림으로 있다 — data.ts loadBeautyDups · loadItemDups)
