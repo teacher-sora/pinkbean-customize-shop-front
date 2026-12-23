@@ -958,12 +958,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (seq !== searchSeq.current) return
     setSearchResults(list); setSearchLoading(false)
   }, [loadSlotRaw])
-  // AI 코디 검색 탭에서 부위나 성별을 바꾸면 그 조건으로 다시 찾는다(받아 둔 것이 있으면 바로 바뀐다).
-  useEffect(() => {
-    if (!uiReady || primary !== 'search' || !searchQuery) return
-    const scope = aiScopeOf(activeCat)
-    if (scope !== searchScope || genderFilter !== searchGender) void runSearch(searchQuery, scope, genderFilter)
-  }, [uiReady, primary, activeCat, genderFilter, searchQuery, searchScope, searchGender, runSearch])
+  // 부위나 성별을 바꿔도 다시 찾지 않는다 — 검색은 엔터나 검색 버튼을 누를 때만(사용자 지시). 바꾼 부위 · 성별은 지금 결과를 화면에서 거르고(searchResultsView),
+  // 다음 검색부터 그 조건으로 묻는다.
 
   // ── 반응형 그리드: 뷰포트를 측정해 카드 비율(PC 6×3 ≈ 1.34)에 가장 가까운 열·행 조합을 고른다 ──
   const bp = useBreakpoint()

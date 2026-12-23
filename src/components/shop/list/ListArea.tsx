@@ -369,7 +369,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
     <div className={styles.controlsM}>
       <FilterM mobile guide="listdir" groups={filterGroups} />
       {pageChip}
-      <SearchBox mobile>{searchInput}</SearchBox>
+      <SearchBox mobile go={isAi ? () => runAi() : undefined}>{searchInput}</SearchBox>
     </div>
   ) : (
     <div className={styles.header}>
@@ -377,7 +377,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
       <FilterM mobile={false} guide="listdir" groups={filterGroups} />
       <div className={styles.groupB}>
         {pageChip}
-        <SearchBox mobile={false} narrow={narrow}>{searchInput}</SearchBox>
+        <SearchBox mobile={false} narrow={narrow} go={isAi ? () => runAi() : undefined}>{searchInput}</SearchBox>
       </div>
     </div>
   )
