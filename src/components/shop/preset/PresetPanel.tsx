@@ -139,7 +139,7 @@ export default function PresetPanel({ mobile }: { mobile: boolean }) {
   // 불러오기 칸: 목록 머리의 검색 칸과 같은 부품(frame/SearchBox — 사용자 지시: 한 부품에서 파생). 돋보기 없이, 칸 안 버튼은 불러오기 아이콘.
   // 불러오기는 아이콘 버튼(글자 버튼이면 비교 중 좁은 머리에서 입력 칸이 26px 까지 눌렸다)
   const importBox = (m: boolean) => (
-    <SearchBox mobile={m} narrow={!m && narrow} lead={false} className={m ? undefined : styles.importAt}
+    <SearchBox mobile={m} narrow={!m && narrow} lead={false}
       go={s.importFetch} goIcon={<IconImport size={15} />} goLabel="불러오기" goTitle={m ? '불러오기' : s.importing ? '불러오는 중' : '닉네임 또는 공유 링크로 코디 불러오기'} busy={s.importing}>
       <input data-guide="nick" value={s.nickInput} onChange={(e) => s.setNickInput(e.target.value)} onKeyDown={onKey} placeholder="닉네임, 공유 링크 입력" aria-label="닉네임 또는 공유 링크" className={searchInputClass(m)} />
     </SearchBox>
@@ -208,8 +208,10 @@ export default function PresetPanel({ mobile }: { mobile: boolean }) {
       <div className={styles.header}>
         <div className={styles.groupA}>{chip}{sortBtn}{dirSeg}</div>
         <div className={styles.groupB}>
-          <MoveBtn mobile={false} />
-          {importBox(false)}
+          <div className={styles.importRow}>
+            <MoveBtn mobile={false} />
+            {importBox(false)}
+          </div>
         </div>
       </div>
       <div className={styles.hr} />
