@@ -7,7 +7,7 @@
 //        카드 어디서나 뜨면 빠르게 훑을 때 방해라, 여는 곳은 띠지 하나다. 창 크기가 바뀌거나 목록이 움직이면 닫는다.
 //  · 모바일: 띠지 대신 카드 이름 줄 → 아이템 시트(list/ItemSheet)의 [세트]가 입구다(띠지가 좁은 카드에서 캐릭터를 가렸다 — 사용자 지적).
 //    세트면 이름 앞에 작은 세트 표시. 누르면 아래 시트(서피스 'set' — 내용 높이만큼이라 입히는 동안 미리보기가 보인다).
-//  · 짜임: 부위마다 한 줄, 같은 부위의 아이템은 옆 칸(여 → 남 → 공용 — 구성 맵의 순서, 한 줄에 셋까지). 설명 글 · 말풍선 글은 두지 않는다(사용자 지시).
+//  · 짜임: 부위마다 한 줄, 같은 부위의 아이템은 옆 칸(여 → 남 → 공용 — 구성 맵의 순서, 한 줄에 셋까지). 밤의 가발 · 모자는 세트 모자와 다른 줄(apart). 설명 글 · 말풍선 글은 두지 않는다(사용자 지시).
 //  · 칸 = 그림(북마크 칸과 같은 BookmarkSprite) + 이름. 입고 있는 아이템은 분홍(북마크 칸의 '착용 중'과 같은 색). 누르면 입고, 다시 누르면 벗으면서 입기 전에 끼던 것으로 돌아간다(ShopContext wearFromSet — 사용자 지시. 목록 카드는 벗기만 한다).
 //  · 구성 맵은 목록이 뜬 뒤 한가할 때 한 번 받는다(lib/core/data loadSetMembers — 압축 62KB).
 import clsx from 'clsx'
@@ -38,9 +38,9 @@ export const setEntryOf = (it: { id: string; slot: string }): SetEntry | null =>
 // 헤어는 끝자리, 성형은 백의 자리가 색 — 같은 색 묶음이면 같은 아이템
 const colorBase = (id: string, slot: string) => { const step = slot === 'hair' ? 1 : slot === 'face' ? 100 : 0; if (!step) return id; const n = Number(id); return String(n - (Math.floor(n / step) % 10) * step) }
 
-// 부위마다 한 줄 — 구성 맵이 부위 순서로 와서 이어진 같은 부위를 한 줄로 묶는다
+// 부위마다 한 줄 — 구성 맵이 부위 순서로 와서 이어진 같은 부위를 한 줄로 묶는다. 따로 한 줄(apart — 마스터라벨의 밤의 가발 · 모자)은 같은 부위여도 다른 줄
 const ROW_MAX = 3
-const rowsOf = (members: SetMember[]) => members.reduce<SetMember[][]>((rs, m) => { const r = rs[rs.length - 1]; if (r && r[0].slot === m.slot) r.push(m); else rs.push([m]); return rs }, [])
+const rowsOf = (members: SetMember[]) => members.reduce<SetMember[][]>((rs, m) => { const r = rs[rs.length - 1]; if (r && r[0].slot === m.slot && !!r[0].apart === !!m.apart) r.push(m); else rs.push([m]); return rs }, [])
 const lineCount = (entry: SetEntry) => rowsOf(entry.members).reduce((n, r) => n + Math.ceil(r.length / ROW_MAX), 0)
 
 // 세트 칸 목록(PC 창 · 모바일 시트가 같이 쓴다)

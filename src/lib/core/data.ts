@@ -338,16 +338,17 @@ export function loadSets(): Promise<SetTable> {
 //   = { v: 2, slots: [부위…], sets: [[세트 이름, [[id, 부위 번호, 이름(, 아이콘 — 기본 꼴 sprites/<id>/icon.png 이면 없다)]…]]…] }.
 // 세트는 lib/setOrder 와 같은 묶음(세트 표 무리 → 게임 세트 번호), 무리 안 순서도 같다. 헤어 · 성형은 색 묶음마다 한 id 만 있어 찾을 때 8색 id 를 모두 본다(setOf).
 // 목록이 뜬 뒤 한가할 때 미리 받는다(list/SetPop useSetTable) — 카드의 세트 칩이 그 뒤에 붙고, 열 때 기다리지 않는다
-export type SetMember = { id: string; slot: string; name: string; icon: string }
+// apart = 같은 부위여도 따로 한 줄(마스터라벨의 밤의 가발 · 모자 — 세트 모자와 한 줄에 서지 않게, 사용자 지시. parser set-members-build 의 다섯째 값)
+export type SetMember = { id: string; slot: string; name: string; icon: string; apart?: boolean }
 export type SetEntry = { name: string; members: SetMember[] }
 export type SetMembers = { sets: SetEntry[]; by: Map<string, number> }
 let setMembersPromise: Promise<SetMembers> | null = null
 export function loadSetMembers(): Promise<SetMembers> {
   if (!setMembersPromise) {
-    type Raw = { slots?: string[]; sets?: [string, [string, number, string, string?][]][] }
+    type Raw = { slots?: string[]; sets?: [string, [string, number, string, string?, number?][]][] }
     setMembersPromise = fetch(url('catalog/set-members.json'), FRESH).then((r) => (r.ok ? r.json() : {})).then((d: Raw) => {
       const sl = d.slots ?? []
-      const sets = (d.sets ?? []).map(([name, ms]) => ({ name, members: ms.map(([id, k, nm, icon]) => ({ id, slot: sl[k] ?? '', name: nm, icon: icon ?? '' })) }))
+      const sets = (d.sets ?? []).map(([name, ms]) => ({ name, members: ms.map(([id, k, nm, icon, ap]) => ({ id, slot: sl[k] ?? '', name: nm, icon: icon ?? '', ...(ap ? { apart: true } : {}) })) }))
       const by = new Map<string, number>()
       sets.forEach((s, i) => s.members.forEach((m) => by.set(m.id, i)))
       return { sets, by }
