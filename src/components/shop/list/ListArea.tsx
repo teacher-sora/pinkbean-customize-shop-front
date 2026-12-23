@@ -13,8 +13,9 @@ import { ITEM_KINDS, ITEM_KIND_ROWS, MOBILE_GRID, type ListSort } from '@/lib/sh
 import { useShop, type GenderFilter, type ListMode, type ListDir, type ListZoom } from '../ShopContext'
 import { Seg, SegStack, type SegOpt } from '../ui/controls'
 import { IconCaretDown, IconSearch, IconDirX, IconDirY, IconBadgeCollab, IconBadgeBoutique } from '../ui/Icons'
-import { CatTabsM, StickyBarM } from '../nav/BottomNav'
+import { CashTabsM, CatTabsM, StickyBarM } from '../nav/BottomNav'
 import ItemCard, { catOf } from './ItemCard'
+import OfferCard from './OfferCard'
 import { SetHoverHost } from './SetPop'
 import { useCodiThumbs, useSearchThumbs, type ThumbApi } from './thumbCtx'
 import { useDismiss } from '../ui/useDismiss'
@@ -290,14 +291,16 @@ function CodiList({ mobile }: { mobile: boolean }) {
   const s = useShop()
   const list = s.activeList
   const thumbs = useCodiThumbs(list)
-  const isFav = s.activeCat === 'fav'
-  const isNew = s.activeCat === 'new'
+  const cash = s.primary === 'cash'
+  const isFav = !cash && s.activeCat === 'fav'
+  const isNew = !cash && s.activeCat === 'new'
   const empty = !s.catLoading && list.length === 0
+  const noCash = cash && !s.cash // 캐시샵 표를 받지 못했다
   return (
     <ListFrame mobile={mobile} thumbs={thumbs} isAi={false}
       list={list} loading={s.catLoading}
-      emptyTitle={empty ? (isFav ? '즐겨찾기한 아이템이 없어요' : isNew && !s.search ? '신규 아이템이 없어요' : '검색 결과가 없어요') : null}
-      emptyHint={isFav ? '카드 오른쪽 위 별 띠지를 눌러 즐겨찾기에 모아둬요.' : isNew && !s.search ? '업데이트로 새 아이템이 추가되면 여기에 모여요.' : '다른 이름이나 필터로 찾아주세요.'} />
+      emptyTitle={empty ? (noCash ? '캐시샵을 불러오지 못했어요' : isFav ? '즐겨찾기한 아이템이 없어요' : isNew && !s.search ? '신규 아이템이 없어요' : '검색 결과가 없어요') : null}
+      emptyHint={noCash ? '잠시 뒤에 다시 열어 주세요.' : isFav ? '카드 오른쪽 위 별 띠지를 눌러 즐겨찾기에 모아둬요.' : isNew && !s.search ? '업데이트로 새 아이템이 추가되면 여기에 모여요.' : '다른 이름이나 필터로 찾아주세요.'} />
   )
 }
 
@@ -330,7 +333,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
   //  사용자 스크롤·프로그램 스크롤이 서로 싸우지 않는다). 부위·탭이 바뀌면 애니메이션 없이 즉시.
   //  가상화 유지: 트랙 폭만 페이지 수만큼 잡고, 페이지 DOM 은 현재 ±1 만 만든다(아래 pages).
   const dirY = s.listDir === 'y'
-  const scrollKey = `${s.primary}|${s.activeCat}|${isAi ? s.searchQuery : ''}|${s.listDir}`
+  const scrollKey = `${s.primary}|${s.primary === 'cash' ? s.cashCat : s.activeCat}|${isAi ? s.searchQuery : ''}|${s.listDir}`
   usePagerX(vpRef, mobile && !dirY, s.curIdx, s.setIdx, s.pageCount, scrollKey)
   usePagerY(vpRef, mobile && dirY, s.curIdx, s.setIdx, s.pageCount, scrollKey)
   const hero = isAi && s.searchQuery === null && !loading
@@ -433,8 +436,9 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
               style={dirY ? { top: mobile ? `calc(${pi} * var(--pb-page-h))` : `${pi * 100}%` } : { left: mobile ? `calc(${pi} * 100cqw)` : `${pi * 100}%` }}>
               {(!s.snapping || pi === s.curIdx || Math.abs(pi - s.snapFrom) <= 1) && (
                 <div className={mobile ? styles.gridM : styles.grid} style={gridStyle}>
-                  {items.map((it) => (
-                    <ItemCard key={it.id} item={it} cat={catOf(it, isAi ? 'all' : s.activeCat)} mode={thumbs.effMode(it)} ctx={thumbs.ctxFor(it)} mobile={mobile} />
+                  {items.map((it) => (it.slot === 'offer'
+                    ? <OfferCard key={it.id} item={it} mobile={mobile} />
+                    : <ItemCard key={it.id} item={it} cat={catOf(it, isAi ? 'all' : s.listCat)} mode={thumbs.effMode(it)} ctx={thumbs.ctxFor(it)} mobile={mobile} />
                   ))}
                 </div>
               )}
@@ -448,7 +452,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
   if (mobile) {
     return (
       <>
-        <StickyBarM><CatTabsM />{controls}<div className={styles.hrM} /></StickyBarM>
+        <StickyBarM>{s.primary === 'cash' ? <CashTabsM /> : <CatTabsM />}{controls}<div className={styles.hrM} /></StickyBarM>
         {viewport}
       </>
     )

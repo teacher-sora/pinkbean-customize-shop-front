@@ -17,7 +17,7 @@ import { safeBubble } from './safeText'
 
 // tab: 'preview' = 미리보기에 있는 기능. 미리보기는 코디 광장을 뺀 모든 탭에 있으므로 탭을 바꾸지 않는다(광장에서만 코디 탭으로)
 export type GuideGo = {
-  tab?: 'preview' | 'codi' | 'search' | 'info' | 'preset' | 'share'; sheet?: 'pv' | 'bg' | 'part' | 'bm'
+  tab?: 'preview' | 'codi' | 'search' | 'cash' | 'info' | 'preset' | 'share'; sheet?: 'pv' | 'bg' | 'part' | 'bm'
   pick?: 'action' | 'weapon' | 'expr'; group?: 'char' | 'effect'; drawer?: 'char' | 'effect'; spot?: string; click?: boolean
 }
 // how = 화면에 보이는 안내 전부. 줄바꿈마다 끊어 보여 준다 — 쓰는 법은 pinkbean-design SKILL 의 '안내 글'(어느 쪽, 무엇, 무엇을 누른다)
@@ -172,6 +172,12 @@ export const GUIDE: GuideEntry[] = [
     pc: { how: '맨 아래의 [프리셋] 탭에서\n왼쪽 목록 맨 위, [순서 변경] 옆의 방향 버튼으로 고르세요.\n가로로 두면 마우스 휠 한 번에 한 열씩 넘어가요.' } },
   { id: 'ring', title: '일루전링(변신, 거대한 몸)', words: '일루전 링, 변신, 변신 반지, 거대한 머리, 거대한 몸, 내 뒤에 나, 분신, 변신 명찰, 변신 칭호',
     how: '맨 아래의 [코디] 탭에서\n부위 줄의 [일루전링]을 고르세요.\n명찰, 칭호, 훈장, 소울, 펫, 안드로이드는 그대로 보여요.', go: { tab: 'codi' } },
+  // 캐시샵 탭은 dev 에만 있다(사용자가 dev 에서 먼저 본다 — 운영에 낼 때 조건을 뺀다)
+  ...(DEV_SITE ? [
+    { id: 'cashshop', title: '캐시샵에서 파는 것 보기', words: '캐시샵, 판매 중, 지금 파는 아이템, 캐시 가격, 패키지, 헤어 쿠폰 종류, 베이직 헤어 쿠폰, 프리미엄 헤어 쿠폰',
+      how: '맨 아래의 [캐시샵] 탭에서\n목록 위의 분류(패키지, 모자, 헤어 …)를 고르세요.\n카드 오른쪽 아래에 값이 있어요.', go: { tab: 'cash' as const },
+      pc: { how: '맨 아래의 [캐시샵] 탭에서\n목록 아래의 분류(패키지, 모자, 헤어 …)를 고르세요.\n패키지, 쿠폰 카드에 마우스를 올리면 든 아이템이 보여요.' } },
+  ] : []),
   // 의자는 운영 반영 요청이 와도 dev 에만 둔다(catalog.DEV_HOLD_CATS — 사용자가 의자를 운영에 내라고 따로 말할 때만 조건을 뺀다)
   ...(DEV_SITE ? [
     { id: 'chair', title: '의자에 앉기', words: '의자, 카드 의자, 의자 아이템, 앉기',

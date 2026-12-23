@@ -357,6 +357,29 @@ export function loadSetMembers(): Promise<SetMembers> {
   }
   return setMembersPromise
 }
+// 캐시샵 표(parser scripts/cashshop-build.py → CDN catalog/cashshop.json, 압축 전 39KB) — 캐시샵 탭(dev)이 처음 열릴 때 받는다.
+//   cats = 게임 캐시샵 분류(원본 CashShopCategory — 이름 · 묶음 장비 / 뷰티 / 펫), kind 'item' = 사이트 목록의 아이템, 'offer' = 패키지 · 쿠폰 같은 상품.
+//   지금 파는 것만 있다(판매 표시 + 판매 기간). 끝 날이 지난 줄은 여기서 한 번 더 뺀다(표를 만든 뒤 날이 지나도 맞게).
+//   상품의 ids = 든 아이템(사이트 목록 id), null = 원본에 목록이 없다(고르는 쿠폰 — 베이직 · 프리미엄 헤어 쿠폰 등), [] = 아이템을 주지 않는다(염색 쿠폰 등)
+export type CashCat = { id: string; name: string; group: string; kind: 'item' | 'offer' }
+export type CashPrice = { price: number; days: number; end: number } // days 0 = 영구, end YYYYMMDD(0 = 끝 날 없음)
+export type CashOffer = CashPrice & { id: string; name: string; ids: string[] | null }
+export type CashShop = { cats: CashCat[]; items: Record<string, (CashPrice & { id: string })[]>; offers: Record<string, CashOffer[]> }
+let cashPromise: Promise<CashShop | null> | null = null
+export function loadCashShop(): Promise<CashShop | null> {
+  if (!cashPromise) {
+    type Raw = { cats?: [number, string, string, 'item' | 'offer'][]; items?: Record<string, [string, number, number, number][]>; offers?: Record<string, [string, string, number, number, number, string[] | null][]> }
+    const d0 = new Date(), today = d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()
+    const live = (end: number) => !end || end >= today
+    cashPromise = fetch(url('catalog/cashshop.json'), FRESH).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((d: Raw) => {
+      const items: CashShop['items'] = {}, offers: CashShop['offers'] = {}
+      for (const [k, v] of Object.entries(d.items ?? {})) items[k] = v.filter((o) => live(o[3])).map(([id, price, days, end]) => ({ id, price, days, end }))
+      for (const [k, v] of Object.entries(d.offers ?? {})) offers[k] = v.filter((o) => live(o[4])).map(([id, name, price, days, end, ids]) => ({ id, name, price, days, end, ids }))
+      return { cats: (d.cats ?? []).map(([id, name, group, kind]) => ({ id: String(id), name, group, kind })), items, offers }
+    }).catch(() => { cashPromise = null; return null }) // 실패는 기억하지 않는다
+  }
+  return cashPromise
+}
 // 경매장 검색어 표(parser scripts/auction-build.py → CDN catalog/auction.json) = { v: 1, kw: { 아이템 id: 검색어 } } — lib/auction 이 쓴다.
 // 아이템 이름과 다른 것만 있다(교환권 · 세트 교환권 · 헤어 · 성형 쿠폰). 실패하면 빈 표(아이템 이름으로 찾는다)
 let auctionPromise: Promise<Record<string, string>> | null = null

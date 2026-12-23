@@ -11,17 +11,19 @@ import { installScrollLink, setScrollFrozen } from '@/lib/scrollHide'
 import { CAT_FIXED, CatExpand } from './CatPicker'
 import { IconTab } from '../ui/Icons'
 import { useWheelRail } from '../ui/useWheelRail'
+import { DEV_SITE } from '@/lib/catalog'
 import styles from './nav.module.css'
 
 export const TABS = [
   { id: 'codi', label: '코디', short: '코디' },
   { id: 'search', label: 'AI 코디 검색', short: 'AI 검색' },
+  ...(DEV_SITE ? [{ id: 'cash', label: '캐시샵', short: '캐시샵' }] : []), // 캐시샵(지금 파는 것만, 게임 분류) — dev 에서 먼저 본다(사용자 지시)
   { id: 'info', label: '코디 정보 / 염색', short: '정보 / 염색' }, // 모바일 = PC 와 같은 뜻, 구분자 옆은 좁은 공백(thin space — 사용자 지시)
   { id: 'preset', label: '프리셋', short: '프리셋' },
   { id: 'share', label: '코디 광장', short: '광장' },
   { id: 'notice', label: '도움 및 건의함', short: '도움' },
 ]
-const READY = new Set(['codi', 'search', 'info', 'preset', 'share'])
+const READY = new Set(['codi', 'search', 'cash', 'info', 'preset', 'share'])
 
 // 고른 칩이 줄 밖에 있으면 보이도록 줄을 당겨 온다(다른 곳 — 펼친 창 · 같은 부위 다시 누르기 — 에서 바뀌어도). 처음 붙을 때는 바로, 그 뒤로는 부드럽게
 // (사용자 지시 — 같은 부위를 다시 눌러 전체로 돌아가면 줄이 맨 앞까지 자연스럽게 흘러가야 한다). 모바일 부위 줄 · 광장 분류 · PC 하단 줄이 같이 쓴다
@@ -79,6 +81,12 @@ export function CatTabsM({ jump }: { jump?: boolean } = {}) {
   const pick = (id: string) => { if (jump) { s.setActiveCat(id); s.setPrimary('codi') } else pickCat(s, id) }
   return <TabsM label="부위" items={[...CAT_FIXED, ...s.catBar]} on={s.activeCat} pick={pick} end={<CatExpand mobile on={s.activeCat} onPick={pick} />} />
 }
+// 캐시샵 분류(게임 캐시샵 분류 — 패키지 · 무기 … · 헤어 · 성형 · 펫, ShopContext cashBar). '기타'는 뷰티의 것이라 '뷰티 기타'로 적는다
+export const cashLabel = (c: { name: string; group: string }) => (c.name === '기타' ? `${c.group} ${c.name}` : c.name)
+export function CashTabsM() {
+  const s = useShop()
+  return <TabsM label="분류" items={s.cashBar.map((c) => ({ id: c.id, label: cashLabel(c) }))} on={s.cashCat} pick={s.setCashCat} />
+}
 // 코디 광장 분류(자유 코디 ~ 코디 룩북) — 모바일은 코디 탭의 부위처럼 미리보기와 목록 머리 사이에 둔다(사용자 지시, PinkbeanShop)
 export function PlazaTabsM() {
   const s = useShop()
@@ -101,8 +109,10 @@ export default function BottomNav({ mobile }: { mobile: boolean }) {
   // 코디 광장은 부위 대신 광장 분류(전체·대회·내 등록·찜한 코디)를 쓴다. 항목이 4개뿐이라 양끝 페이드는 끈다
   // (요소는 그대로 두고 opacity 만 0 — 탭을 오갈 때 전환이 끊기지 않게).
   const plaza = s.primary === 'share'
+  const cash = s.primary === 'cash' // 캐시샵은 부위 대신 캐시샵 분류(같은 줄)
   const chips = plaza
     ? PLAZA_FILTERS.map((f) => ({ id: f.id as string, label: f.label, on: s.plazaFilter === f.id, pick: () => s.setPlazaFilter(f.id) }))
+    : cash ? s.cashBar.map((c) => ({ id: c.id, label: cashLabel(c), on: s.cashCat === c.id, pick: () => { if (!comboBack(s)) s.setCashCat(c.id) } }))
     : [...CAT_FIXED, ...s.catBar].map((p) => ({ id: p.id, label: p.label, on: s.activeCat === p.id, pick: () => pickPart(p.id) }))
   // 고른 칩이 보이도록 줄을 당겨 온다 — 펼친 창에서 줄 밖의 부위를 고를 수 있다
   useRevealOn(railRef, chips.find((c) => c.on)?.id)
@@ -143,13 +153,13 @@ export default function BottomNav({ mobile }: { mobile: boolean }) {
   return (
     <div className={styles.bottom} data-pb-body>
       <div className={clsx('pb-partnav', styles.partNav)}>
-        <nav ref={railRef} className={clsx('pb-norail', 'pb-fade', styles.rail)} aria-label={plaza ? '분류' : '부위'}>
+        <nav ref={railRef} className={clsx('pb-norail', 'pb-fade', styles.rail)} aria-label={plaza || cash ? '분류' : '부위'}>
           {chips.map((c) => (
             <button key={c.id} type="button" onClick={c.pick} title={c.label} aria-pressed={c.on}
               className={clsx(c.on ? 'pb-solid' : 'pb-soft', styles.part, c.on && styles.partOn)}>{c.label}</button>
           ))}
         </nav>
-        {!plaza && <CatExpand mobile={false} on={s.activeCat} onPick={pickPart} />}
+        {!plaza && !cash && <CatExpand mobile={false} on={s.activeCat} onPick={pickPart} />}
         <div className={styles.partLine} />
       </div>
       <div className={styles.tabBox}>

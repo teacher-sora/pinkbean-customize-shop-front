@@ -2,7 +2,7 @@
 
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
-import { labelBadgeImg, type ListItem } from '@/lib/core/data'
+import { labelBadgeImg, type CashPrice, type ListItem } from '@/lib/core/data'
 import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, isDyeableSkin } from '@/lib/shopData'
 import { auctionable, openAuction, useAuctionWords } from '@/lib/auction'
 import { useDismiss } from '../ui/useDismiss'
@@ -14,6 +14,12 @@ import { ItemNameRow } from './ItemSheet'
 import { COMBO_SKIP, countLabel, useLookCount } from '@/lib/looks'
 import type { ThumbCtx } from './thumbCtx'
 import styles from './list.module.css'
+
+// 캐시샵 값 — 칩 글자는 숫자만(카드가 좁다), 기간 · 끝 날은 title(3,500캐시, 7일, 3.17까지)
+export const cashPriceLabel = (o: CashPrice) => ({
+  text: o.price.toLocaleString(),
+  title: [`${o.price.toLocaleString()}캐시`, o.days ? `${o.days}일` : '영구', o.end ? `${Math.floor(o.end / 100) % 100}.${o.end % 100}까지` : ''].filter(Boolean).join(', '),
+})
 
 // 헤어/성형/피부는 전부 캐시라 캐시 배지가 정보 가치 없음 → 숨김(라벨은 예외 유지).
 const NO_CASH_BADGE = new Set(['hair', 'face', 'skin'])
@@ -32,7 +38,9 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   const dyeable = isSkinItem ? isDyeableSkin(item.name) : item.dyeMode !== 'none'
   const isDot = DOT_MOVER_IDS.has(item.id)
   const looks = useLookCount(item.id) // 이 아이템이 든 실제 유저 코디 수(코디 룩북 표본 — lib/looks). 0 이면 칩이 없다
-  const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot)
+  // 캐시샵 탭은 오른쪽 아래가 값 칩이다(코디 룩북 칩 자리 — 캐시샵에서는 값이 먼저다)
+  const price = s.primary === 'cash' ? s.cashPriceOf(item.id) : undefined
+  const comboOn = looks > 0 && !COMBO_SKIP.has(item.slot) && !price
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
   // 그림 = 입기, 아래 이름 줄 전체 = 아이템 시트(list/ItemSheet — 염색 · 북마크 · 코디 룩북 · 세트가 한 줄에 하나씩 큰 단추).
   // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [시세 / 북마크 | 염색] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
@@ -96,6 +104,9 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
               {kindBadge === 'collab' ? <IconBadgeCollab /> : <IconBadgeBoutique />}
             </span>
           )}
+          {price && (() => { const l = cashPriceLabel(price); return (
+            <span title={l.title} className={styles.price}><img {...labelBadgeImg('cash')} alt="" draggable={false} className={styles.priceCoin} />{l.text}</span>
+          ) })()}
           {comboOn && !mobile && (
             <button type="button" onClick={combo} onPointerEnter={comboEnter} onPointerLeave={comboLeave} onPointerDown={comboDown} data-guide="combo" title={`이 아이템을 입은 코디 ${looks.toLocaleString()}벌 보기`} aria-label={`코디 룩북 ${looks.toLocaleString()}벌`}
               className={styles.combo}>{`코디 ${countLabel(looks)}`}</button>
