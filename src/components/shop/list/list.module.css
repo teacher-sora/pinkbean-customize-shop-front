@@ -110,18 +110,6 @@
 /* 코디 룩북 칩 — 썸네일 오른쪽 아래(왼쪽 아래는 등급 배지). 광장 카드의 날짜 칩과 같은 꼴. 늘 보인다(숨은 기능이 되지 않게 — 사용자 지시) */
 .combo { composes: pinkTag from '../ui/marks.module.css'; position: absolute; right: 4px; bottom: 4px; z-index: 3; padding: 0 7px; font-family: inherit; white-space: nowrap; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
 @media (hover: hover) and (pointer: fine) { .combo:hover { border-color: light-dark(#ec86ac, #d15785); background: light-dark(#fdf1f6, #4e323e); } }
-/* 캐시샵 값 칩(캐시샵 탭 — 아이템 카드 · 상품 카드의 오른쪽 아래, 코디 룩북 칩 자리 · 꼴). 캐시 동전(카드 왼쪽 아래 캐시 배지와 같은 그림) + 숫자. 누르지 않는다 */
-.price { composes: pinkTag from '../ui/marks.module.css'; position: absolute; right: 4px; bottom: 4px; z-index: 3; gap: 3px; padding: 0 7px 0 4px; white-space: nowrap; pointer-events: none; }
-.priceCoin { height: 13px; display: block; }
-@media (resolution: 3dppx) { .priceCoin { image-rendering: pixelated; } }
-/* 캐시샵 상품 카드(list/OfferCard) — 그림 칸에 든 아이템 그림(하나면 가운데 하나, 둘 이상이면 2 × 2), 든 것을 모르면 쇼핑백. 왼쪽 위 = 든 수 · '목록 정리 중'(흐린 글자) */
-.offerPics { display: grid; grid-template-columns: 52px; gap: 4px; }
-.offerPics4 { grid-template-columns: repeat(2, 44px); }
-.offerPic { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
-.offerIco { display: flex; color: light-dark(#c3b9ad, #7e828d); }
-.offerNote { position: absolute; top: 5px; left: 6px; z-index: 2; font-size: calc(10.5rem / 16); font-weight: 600; color: light-dark(#a89e93, #8e919a); white-space: nowrap; pointer-events: none; }
-.offerQuiet { cursor: default; }
-.offerNameM { cursor: default; }
 /* 이름 줄은 block + line-height 로 가운데 — flex 중앙정렬은 ellipsis 가 박스에 안 걸려 양끝이 잘린다. */
 .name { flex: 0 0 auto; width: 100%; min-width: 0; height: 18px; line-height: 18px; display: block; font-size: calc(12rem / 16); font-weight: 500; color: light-dark(#3d372f, #cacbd0); letter-spacing: -0.01em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nameM { flex: 0 0 auto; width: 100%; min-width: 0; display: block; font-size: calc(11.5rem / 16); font-weight: 500; color: light-dark(#3d372f, #cacbd0); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

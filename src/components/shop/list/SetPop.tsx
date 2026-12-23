@@ -92,8 +92,7 @@ export function SetMark({ item, aside }: { item: ListItem; aside: boolean }) {
 type Open = { item: ListItem; entry: SetEntry; card: HTMLElement }
 let req: Open | null = null
 const reqSubs = new Set<() => void>()
-// 캐시샵 상품 카드(list/OfferCard)도 이것으로 연다 — item 은 그 카드의 목록 항목(slot 'offer')
-export function hoverOpen(item: ListItem, entry: SetEntry, mark: HTMLElement) {
+function hoverOpen(item: ListItem, entry: SetEntry, mark: HTMLElement) {
   const card = mark.closest<HTMLElement>('.pb-cardwrap') ?? mark
   if (req && req.item.id === item.id && req.card === card) return
   req = { item, entry, card }; reqSubs.forEach((f) => f())
@@ -144,12 +143,10 @@ const SetHead = ({ entry }: { entry: SetEntry }) => (
   <div className={styles.setHead}><span className={styles.setTitle}>{entry.name}</span><span className={styles.setCount}>{entry.members.length}개</span></div>
 )
 
-// ── 모바일 시트 본문(서피스 'set') ── 캐시샵 상품(slot 'offer')은 그 상품에 든 것(ShopContext cashEntryOf)
-export const sheetEntryOf = (s: ReturnType<typeof useShop>, item: ListItem) => (item.slot === 'offer' ? s.cashEntryOf(item.id) : setEntryOf(item))
+// ── 모바일 시트 본문(서피스 'set') ──
 export function SetSheetBody({ item }: { item: ListItem }) {
-  const s = useShop()
   useSetTable()
-  const entry = sheetEntryOf(s, item)
+  const entry = setEntryOf(item)
   if (!entry) return null
   return <div className={clsx('pb-scroll', 'pb-fade', styles.setSheet)}><SetList entry={entry} mobile /></div>
 }

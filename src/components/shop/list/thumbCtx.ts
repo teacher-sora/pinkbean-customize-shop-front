@@ -52,9 +52,9 @@ export type ThumbApi = {
 // ── 코디 탭 ──
 export function useCodiThumbs(list: ListItem[]): ThumbApi {
   const s = useShop()
-  const isAll = s.listCat === 'all'
-  const mixedCat = isMultiCat(s.listCat) // 전체·신규·즐겨찾기 = 여러 부위가 섞인 리스트(활성 슬롯 없음, 아이템 자신의 슬롯으로 판단)
-  const isSkinCat = s.listCat === 'skin'
+  const isAll = s.activeCat === 'all'
+  const mixedCat = isMultiCat(s.activeCat) // 전체·신규·즐겨찾기 = 여러 부위가 섞인 리스트(활성 슬롯 없음, 아이템 자신의 슬롯으로 판단)
+  const isSkinCat = s.activeCat === 'skin'
   // 피부는 스프라이트=모델이라 '아이템' 보기 무의미 → 잠그고 '마네킹'으로 대체.
   // 헤어의 '아이템' 보기 = 몸 없이 모든 파츠를 합성한 스프라이트(염색표·북마크와 동일, ItemThumb).
   const noSprite = isSkinCat ? 'skin' : null
@@ -66,7 +66,7 @@ export function useCodiThumbs(list: ListItem[]): ThumbApi {
       : (mode === 'sprite' && it.slot === 'skin') ? 'model' : mode
   const gaze = s.pv.gaze
   const animaRaces = useAnimaRaces()
-  const activeSlotForExpr = mixedCat ? null : CAT_TO_SLOT[s.listCat]
+  const activeSlotForExpr = mixedCat ? null : CAT_TO_SLOT[s.activeCat]
   // 배경(내 착용)에 구워질 표정. 활성 슬롯의 아이템은 배경에서 빠지므로(후보로 대체됨) 여기서도 제외한다.
   // '내 캐릭터'는 연출 설정 표정(pv.expr)을 따라간다(표정 얼굴장식이 있으면 그게 우선). '마네킹'은 THUMB_VIEW 'default'.
   const ctxExpr = fixedExpr(
@@ -86,7 +86,7 @@ export function useCodiThumbs(list: ListItem[]): ThumbApi {
     let alive = true
     // 마네킹 = 기본 피부 고정, 내 캐릭터 = 현재 피부.
     const elf = toneIds(idx, DEFAULT_TONE), mine = toneIds(idx, s.shownTone)
-    const activeSlot = mixedCat ? null : CAT_TO_SLOT[s.listCat] // 전체·즐겨찾기는 제외할 활성 슬롯이 없다
+    const activeSlot = mixedCat ? null : CAT_TO_SLOT[s.activeCat] // 전체·즐겨찾기는 제외할 활성 슬롯이 없다
     // 착용 중인 의자 · 안드로이드는 배경에 얹지 않는다 — 의자는 캐릭터 몇 배 크기의 그림이 다른 부위 카드를 덮고(카드의 캐릭터는 서 있다 — 의자 카드만 앉힌다),
     // 안드로이드는 두 번째 캐릭터라 카드 칸에 함께 서면 고르는 아이템이 작아진다(ItemThumb)
     const myEq = Object.entries(s.equipped).filter(([sl, it]) => it && sl !== activeSlot && !NOT_IN_CARD.has(sl) && !s.hidden[sl]) as [string, ListItem][]
@@ -142,7 +142,7 @@ export function useCodiThumbs(list: ListItem[]): ThumbApi {
       setCtx(main); setMyCtx(my)
     })
     return () => { alive = false }
-  }, [mode, needMy, gaze, s.index, s.shownTone, s.listCat, s.equipped, s.hidden, isSkinCat, isAll, s.renderPalette, s.renderHsb, s.dotPos, s.pv.wEffect, s.pv.cEffect, s.pv.capEffect, s.pv.form, s.pv.ear, s.pv.weapon, ctxExpr, animaRaces, spritePromote])
+  }, [mode, needMy, gaze, s.index, s.shownTone, s.activeCat, s.equipped, s.hidden, isSkinCat, isAll, s.renderPalette, s.renderHsb, s.dotPos, s.pv.wEffect, s.pv.cEffect, s.pv.capEffect, s.pv.form, s.pv.ear, s.pv.weapon, ctxExpr, animaRaces, spritePromote])
 
   const ctxFor = (it: ListItem) => ((effMode(it) === 'mymodel' && mode === 'model') ? myCtx : ctx)
   return { mode, noSprite, effMode, ctxFor }

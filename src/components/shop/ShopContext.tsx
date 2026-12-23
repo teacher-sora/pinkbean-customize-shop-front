@@ -16,7 +16,7 @@ import { groupSets } from '@/lib/setOrder'
 import { EGG_ITEMS, isEgg, isEggItem } from '@/lib/easterEgg'
 import { CATS, MIX_PALETTE, PV_WEAPONS, knownExpr, type Cat, type Preset, type Pv } from '@/lib/catalog'
 import { currentBp, isNarrow, useBreakpoint, useMinWidth, type Breakpoint } from '@/lib/useBreakpoint'
-import { loadAnima, loadCashShop, loadEffectIndex, loadIndex, loadMeta, loadNewItems, loadReleased, loadSlot, stagedUrl, type CashCat, type CashOffer, type CashPrice, type CashShop, type Index, type ListItem, type SetEntry, type Vec } from '@/lib/core/data'
+import { loadAnima, loadEffectIndex, loadIndex, loadMeta, loadNewItems, loadReleased, loadSlot, stagedUrl, type Index, type ListItem, type Vec } from '@/lib/core/data'
 import type { ChatUi } from '@/lib/core/chatUi'
 import { colorOf, preloadPaletteVariant, variantId, warmDye, type HsbParams, type PaletteParams } from '@/lib/core/dye'
 import { conflictSlots } from '@/lib/core/slots'
@@ -287,12 +287,7 @@ export interface ShopCtx {
   saveName: string // 이미지 · 움짤 저장 파일 이름(canvasExport.presetFileName)
   chatMsg: ChatMsg | null; sendChat: (m: ChatMsg) => void // 채팅 칸에서 보낸 말 · 이모티콘(CHAT_SHOW_MS 동안)
   catLoading: boolean
-  activeList: ListItem[] // 활성 부위의 folded 리스트에 검색·성별 필터 적용(정렬 순서 유지). 캐시샵 탭은 고른 캐시샵 분류의 목록
-  // 캐시샵 탭(dev — 지금 파는 것만, 게임 캐시샵 분류). 분류 줄 = cashBar(보일 것이 있는 분류), 상품 분류(패키지 · 쿠폰)의 카드는 slot 'offer' 인 목록 항목이다(cashOfferOf 로 상품을 찾는다)
-  cash: CashShop | null; cashBar: CashCat[]; cashCat: string; setCashCat: (id: string) => void
-  cashOfferOf: (id: string) => CashOffer | undefined; cashPriceOf: (id: string) => CashPrice | undefined
-  cashEntryOf: (id: string) => SetEntry | null // 상품(패키지 · 하나를 주는 쿠폰)에 든 아이템 — 세트 보기(list/SetPop)와 같은 칸으로 보여 입어 본다. 모르거나 없으면 null
-  listCat: string // 목록이 따르는 부위 — 캐시샵 탭은 부위가 섞인 목록이라 'all'(카드의 착용 부위 · 카드 그림 배경이 아이템 자신의 부위를 본다)
+  activeList: ListItem[] // 활성 부위의 folded 리스트에 검색·성별 필터 적용(정렬 순서 유지)
   search: string; setSearch: (v: string) => void
   genderFilter: GenderFilter; setGenderFilter: Dispatch<GenderFilter> // 코디·AI 코디 검색 공용
   kindFilter: string; setKindFilter: (v: string) => void // '필터' 라디오(shopData.ITEM_KINDS, 'all' = 전부) — 코디 · AI 코디 검색 공용
@@ -728,7 +723,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // '전체'·'즐겨찾기' 는 모든 부위를 한 리스트로 보여주므로 전 슬롯을 로드한다(각 슬롯은 캐시돼 1회만 받음).
-    if (isMultiCat(activeCat) || primary === 'cash') { if (lbHold && primary === 'share') return; for (const c of cats) if (c.id !== 'skin') ensureSlot(CAT_TO_SLOT[c.id]); return } // 캐시샵은 분류마다 부위가 섞인다
+    if (isMultiCat(activeCat)) { if (lbHold && primary === 'share') return; for (const c of cats) if (c.id !== 'skin') ensureSlot(CAT_TO_SLOT[c.id]); return }
     if (activeCat !== 'skin') ensureSlot(CAT_TO_SLOT[activeCat])
   }, [activeCat, ensureSlot, cats, lbHold, primary])
 
@@ -767,46 +762,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     return l ? groupSets(l) : []
   }, [lists, skinList, favorites, newIds, allList])
 
-  // ── 캐시샵 탭(dev) ── 표(catalog/cashshop.json)는 탭을 처음 열 때 받는다(다른 탭에서는 받지 않는다 — 운영에 없는 탭이다)
-  const [cash, setCash] = useState<CashShop | null>(null)
-  const [cashFail, setCashFail] = useState(false)
-  useEffect(() => {
-    if (primary !== 'cash' || cash) return
-    let live = true
-    setCashFail(false)
-    loadCashShop().then((d) => { if (!live) return; if (d) setCash(d); else setCashFail(true) })
-    return () => { live = false }
-  }, [primary, cash])
-  // 분류 줄 = 보일 것이 있는 분류만(펫장비는 사이트 목록에 없다). 줄은 표를 받자마자 정해진다 — 부위 목록을 받는 동안 칸이 생겼다 사라지지 않게 표의 줄 수로 본다
-  const cashBar = useMemo(() => (cash ? cash.cats.filter((c) => (c.kind === 'offer' ? cash.offers[c.id] : cash.items[c.id])?.length) : []), [cash])
-  const [cashCatSel, setCashCat] = useState('')
-  const cashCat = cashBar.some((c) => c.id === cashCatSel) ? cashCatSel : cashBar[0]?.id ?? ''
-  const cashKind = cashBar.find((c) => c.id === cashCat)?.kind
-  // 사이트 목록 id → 항목(부위 목록 전부 — 캐시샵 탭에서는 위 효과가 모두 받는다)
-  const byId = useMemo(() => { const m = new Map<string, ListItem>(); for (const l of Object.values(lists)) for (const it of l ?? []) m.set(it.id, it); return m }, [lists])
-  const cashOffers = useMemo(() => { const m = new Map<string, CashOffer>(); if (cash) for (const v of Object.values(cash.offers)) for (const o of v) m.set(o.id, o); return m }, [cash])
-  const cashPrices = useMemo(() => { const m = new Map<string, CashPrice>(); if (cash) for (const v of Object.values(cash.items)) for (const o of v) if (!m.has(o.id)) m.set(o.id, o); return m }, [cash])
-  const cashOfferOf = useCallback((id: string) => cashOffers.get(id), [cashOffers])
-  const cashPriceOf = useCallback((id: string) => cashPrices.get(id), [cashPrices])
-  // 든 아이템을 부위 줄 순서로(세트 보기가 부위마다 한 줄로 세운다)
-  const cashEntryOf = useCallback((id: string): SetEntry | null => {
-    const o = cashOffers.get(id)
-    const ms = (o?.ids ?? []).flatMap((i) => { const it = byId.get(i); return it ? [{ id: it.id, slot: it.slot, name: it.name || it.id, icon: it.icon ?? '' }] : [] })
-    return o && ms.length ? { name: o.name, members: ms.map((m, i) => [m, allSlots.get(m.slot) ?? Infinity, i] as const).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]) } : null
-  }, [cashOffers, byId, allSlots])
-  // 상품 카드 = slot 'offer' 인 목록 항목(쪽 넘김 · 검색 · 쪽 칩을 아이템 목록과 같이 쓴다). 성별은 든 아이템이 한쪽 성별뿐일 때 그 성별(성별 거르기가 본다)
-  const cashList = useMemo<ListItem[]>(() => {
-    if (!cash || primary !== 'cash') return []
-    if (cashKind === 'offer') return (cash.offers[cashCat] ?? []).map((o) => {
-      const g = new Set((o.ids ?? []).map((i) => byId.get(i)?.gender).filter((v) => v === 0 || v === 1))
-      return { id: o.id, slot: 'offer', name: o.name, isCash: true, grade: 'none', islot: null, vslot: null, dyeMode: 'none', actions: [], gender: g.size === 1 ? [...g][0] : 2 }
-    })
-    return (cash.items[cashCat] ?? []).flatMap((o) => { const it = byId.get(o.id); return it ? [it] : [] })
-  }, [cash, primary, cashKind, cashCat, byId])
-  const listCat = primary === 'cash' ? 'all' : activeCat
-
-  // 활성 부위 리스트 로딩중?(index 미로드 또는 해당 slot 미로드). 캐시샵은 표, 아이템 분류면 부위 목록 전부(표를 못 받았으면 빈 목록으로 끝낸다)
-  const catLoading = primary === 'cash' ? (!cash ? !cashFail : cashKind === 'item' && (dataLoading || cats.some((c) => c.id !== 'skin' && lists[CAT_TO_SLOT[c.id]] === undefined))) : dataLoading || (isMultiCat(activeCat)
+  // 활성 부위 리스트 로딩중?(index 미로드 또는 해당 slot 미로드)
+  const catLoading = dataLoading || (isMultiCat(activeCat)
     ? cats.some((c) => c.id !== 'skin' && lists[CAT_TO_SLOT[c.id]] === undefined)
     : activeCat !== 'skin' && lists[CAT_TO_SLOT[activeCat]] === undefined)
 
@@ -831,7 +788,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (listSort === 'popular' && !sortData.counts) loadLookCounts().then((counts) => setSortData((d) => ({ ...d, counts }))).catch(() => {})
     if (listSort !== 'popular' && !sortData.released) loadReleased().then((released) => setSortData((d) => ({ ...d, released })))
   }, [listSort, sortData])
-  const activeListFull = primary === 'cash' ? cashList : listForCat(activeCat)
+  const activeListFull = listForCat(activeCat)
   // 이름 검색: 공백 무시 + 한/영 자판 무관(lib/nameSearch). 입력은 즉시, 필터·리스트 갱신은 지연값으로(타이핑 끊김 방지).
   const deferredSearch = useDeferredValue(search)
   const activeList = useMemo(() => {
@@ -839,18 +796,17 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     // (세트는 그 세트의 가장 앞 아이템 자리에 — 세트끼리 묶어 보이는 규칙, lib/setOrder).
     // 부위순(base)은 여러 부위를 묶은 탭(전체 · 신규 · 즐겨찾기)에서 부위 줄 순서(사용자가 정한 카테고리 순서)가 먼저다(사용자 지시 — 즐겨찾기가 부위끼리 모이지 않아 찾기 힘들다는 문의).
     // 전체 · 신규는 그 부위 안에서 라벨 칸 · 최신순, 즐겨찾기는 그 부위 안에서 최근 등록 순(세트 모음 없음)
-    const favBase = listCat === 'fav' && listSort === 'base'
-    const slotBase = isMultiCat(listCat) && listSort === 'base'
+    const favBase = activeCat === 'fav' && listSort === 'base'
+    const slotBase = isMultiCat(activeCat) && listSort === 'base'
     const filtered = byKind(byGender(activeListFull, genderFilter), kindFilter)
-    const offer = primary === 'cash' && cashKind === 'offer' // 패키지 · 쿠폰은 게임 캐시샵 순서 그대로(정렬 · 세트 모음은 아이템 목록의 것이다)
-    const sorted = offer ? filtered : favBase
+    const sorted = favBase
       ? filtered.map((it, i) => [it, allSlots.get(it.slot) ?? Infinity, i] as const).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0])
       : sortItems(filtered, listSort, { ...sortData, newIds, slotRank: slotBase ? allSlots : undefined })
     // 부위순은 세트도 부위 안에서만 모은다(부위 순서가 먼저 — 사용자 지시)
-    const grouped = offer || listSort === 'popular' || favBase ? sorted : slotBase ? groupWithinSlots(sorted, allSlots) : groupSets(sorted)
+    const grouped = listSort === 'popular' || favBase ? sorted : slotBase ? groupWithinSlots(sorted, allSlots) : groupSets(sorted)
     // 한 부위 탭(소울 · 모자 · 한벌옷 …)은 신규가 몇 개 안 되어 늘 맨 앞에 둔다(사용자 지시). 신규가 든 세트의 같은 부위 구성원도 함께 앞으로 — 세트가 갈리지 않게.
     // 순서는 그대로 둔 채 앞뒤로만 나눈다. '전체' · '신규' · '즐겨찾기' 는 그대로
-    const newGrp = isMultiCat(listCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
+    const newGrp = isMultiCat(activeCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
     const isFresh = (it: ListItem) => newIds.has(it.id) || (it.setGroup != null && !!newGrp?.has(it.setGroup))
     const list = newGrp ? [...grouped.filter(isFresh), ...grouped.filter((it) => !isFresh(it))] : grouped
     if (isEgg(deferredSearch)) return list.filter((it) => isEggItem(it.id))   // 이스터에그(lib/easterEgg)
@@ -868,7 +824,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (lq.gen == null) { const has = new Set(named); return [...named, ...hit.filter((it) => !has.has(it))] }
     const has = new Set(hit)
     return [...hit, ...named.filter((it) => !has.has(it))]
-  }, [activeListFull, deferredSearch, byGender, genderFilter, byKind, kindFilter, listSort, sortData, newIds, listCat, allSlots, primary, cashKind])
+  }, [activeListFull, deferredSearch, byGender, genderFilter, byKind, kindFilter, listSort, sortData, newIds, activeCat, allSlots])
 
   // AI 코디 검색 결과 — 백엔드가 준 id 를 슬롯 "원본(비폴딩)" 리스트에서 정확히 해석해 실제 ListItem 으로 보관.
   // 원본 해석이라 스프라이트/라벨/염색이 정확하고, 코디탭과 동일하게 ItemThumb 로 렌더된다.
@@ -1163,7 +1119,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   //   (setIdx 를 거치지 않으니 스냅 전환·스크롤 애니메이션 없이 리스트가 그대로 유지되는 인상).
   // 검색 중에는 따로 기억한다(사용자 지시): 코디 탭에서 검색어가 있으면 'q:부위' — 검색어를 넣거나 바꾸면 1쪽부터, 지우면 부위 칸이 그대로라 보던 쪽으로 돌아간다.
   // AI 코디 검색은 검색할 때마다 모든 부위의 'search:' 칸을 비운다 — 다른 부위에서 검색하고 돌아와도 1쪽부터.
-  const pageKey = comboPaging ? `combo:${comboKey}` : primary === 'share' ? 'plaza:' + plazaFilter : primary === 'search' ? 'search:' + activeCat : primary === 'cash' ? (search.trim() ? 'q:cash:' : 'cash:') + cashCat : search.trim() ? 'q:' + activeCat : activeCat
+  const pageKey = comboPaging ? `combo:${comboKey}` : primary === 'share' ? 'plaza:' + plazaFilter : primary === 'search' ? 'search:' + activeCat : search.trim() ? 'q:' + activeCat : activeCat
 
   // ── 페이지네이션 ── (광장은 자기 그리드·목록 길이를 쓴다)
   const isPlazaTab = primary === 'share'
@@ -1189,7 +1145,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // 팔레트 염색(헤어/성형)이 걸린 리스트를 볼 때, 현재+다음 페이지 아이템의 발색 변이를 백그라운드 프리로드
   // → 리스트에서 아무 아이템이나 클릭해도 발색이 이미 캐시돼 즉시 반영(HSB 아이템 수준의 체감 속도).
   useEffect(() => {
-    if (activeCat === 'skin' || isMultiCat(activeCat) || primary === 'cash') return
+    if (activeCat === 'skin' || isMultiCat(activeCat)) return
     const slot = CAT_TO_SLOT[activeCat]
     const pal = dyePalette[slot]
     if (!isMixSlot(slot) || !pal) return
@@ -1204,7 +1160,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       }
     })()
     return () => { cancelled = true }
-  }, [activeCat, curIdx, dyePalette, activeList, itemsPerPage, primary])
+  }, [activeCat, curIdx, dyePalette, activeList, itemsPerPage])
 
   // 염색 대상(헤어/성형)을 고르면 그 아이템의 팔레트 전 색상 변이를 미리 로드 → 색 선택·믹스가 즉시 반영.
   useEffect(() => {
@@ -2532,7 +2488,6 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const saveName = selIdx >= 0 ? presetFileName(presets[selIdx].name, selIdx) : CHAT_NAME_FALLBACK
   const value: ShopCtx = {
     index, cats, catBar, reorderCats, infoCats, chatOn, chatDefault, chatName, saveName, chatMsg, sendChat, catLoading, activeList, search, setSearch: setSearchQ,
-    cash, cashBar, cashCat, setCashCat, cashOfferOf, cashPriceOf, cashEntryOf, listCat,
     genderFilter, setGenderFilter, kindFilter, setKindFilter,
     primary, setPrimary, goHome,
     aiQ, setAiQ, searchQuery, runSearch, searchResults: searchResultsView, searchLoading,
