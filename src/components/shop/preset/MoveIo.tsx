@@ -25,7 +25,7 @@ export function MoveBtn({ mobile }: { mobile: boolean }) {
   const on = s.surface?.kind === 'moveio' && !s.surfaceClosing
   return (
     <button type="button" onClick={s.openMoveIo} aria-haspopup="dialog" aria-label="프리셋 이동"
-      className={clsx(styles.sortBtn, mobile && styles.sortBtnM, mobile && styles.iconBtnM, styles.moveBtn, on && styles.sortOn)}>
+      className={clsx(styles.sortBtn, mobile && styles.sortBtnM, mobile && styles.iconBtnM, on && styles.sortOn)}>
       <IconDeviceMove size={16} />{!mobile && '이동'}
     </button>
   )
