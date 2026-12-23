@@ -3,7 +3,8 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { labelBadgeImg, type ListItem } from '@/lib/core/data'
-import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
+import { CARD_FIT_W_M, CARD_FRACTION_M, CHAT_CARD, DOT_MOVER_IDS, SLOT_TO_CAT, isDyeableSkin } from '@/lib/shopData'
+import { auctionable, openAuction, useAuctionWords } from '@/lib/auction'
 import { useDismiss } from '../ui/useDismiss'
 import ItemThumb from '../ItemThumb'
 import { isMultiCat, useShop, type ListMode } from '../ShopContext'
@@ -131,10 +132,11 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
     return () => card.removeEventListener('pointerleave', leave)
   }, [open])
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  useAuctionWords() // 검색어 표를 받으면 헤어 · 성형 카드에 단추가 붙는다
   const auc = auctionable(item)
   if (!(dye && auc)) {
     const mark = (e: React.MouseEvent) => { e.stopPropagation(); s.toggleBookmark(item) }
-    const sise = (e: React.MouseEvent) => { e.stopPropagation(); openAuction(name) }
+    const sise = (e: React.MouseEvent) => { e.stopPropagation(); openAuction(item) }
     return (
       <div className={clsx(styles.bar, styles.barHover)}>
         {auc && <button type="button" onClick={sise} title={`${name} 경매장 시세`} className={clsx('pb-cardact', styles.act, styles.actFit)}><Fit k="fitAuc" txt="시세" ico={<IconShopBag />} /></button>}
@@ -147,7 +149,7 @@ function CardMore({ item, name, pinned, dye }: { item: ListItem; name: string; p
   return (
     <div ref={box} onClick={stop} className={styles.moreWrap}>
       <div role="menu" aria-label={`${name} 경매장 시세, 북마크`} aria-hidden={!open} className={clsx(styles.moreMenu, open && styles.moreMenuOn)}>
-        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(name); setOpen(false) }}
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { openAuction(item); setOpen(false) }}
           className={styles.moreItem}><IconShopBag size={15} />경매장 시세</button>
         <button type="button" role="menuitemcheckbox" aria-checked={pinned} tabIndex={open ? 0 : -1} onClick={() => s.toggleBookmark(item)}
           className={clsx(styles.moreItem, pinned && styles.moreItemOn)}><IconBookmark filled={pinned} />{pinned ? '북마크 해제' : '북마크'}</button>

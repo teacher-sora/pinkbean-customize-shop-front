@@ -94,17 +94,6 @@ export const CAT_TO_SLOT: Record<string, string> = {
   nametag: 'nameTag', balloon: 'chatBalloon', chatring: 'chatRing', // 부위 탭은 명찰/말풍선 하나(chatring), 코디 정보 칩은 둘(CHAT_INFO_CATS)
   title: 'title', medal: 'medal', // 칭호 · 훈장(부위 탭 · 코디 정보 칩 모두 하나씩)
 }
-// 경매장 시세 — 넥슨 웹 경매장의 이름 검색을 새 탭으로 연다(사용자 지시. 경매장은 로그인이 필요하고 다른 사이트 안에 넣을 수 없다).
-// 헤어 · 성형 · 피부는 경매장에 없다.
-const AUCTION_SKIP = new Set(['hair', 'face', 'skin'])
-export const auctionable = (it: { slot: string; name?: string }) => !!it.name && !AUCTION_SKIP.has(it.slot)
-export const openAuction = (name: string) => {
-  const kw = name.trim() // (남)/(여)까지가 경매장의 아이템 이름이다(사용자 지시)
-  // 넥슨 로그인을 거쳐 연다. 경매장은 로그인이 없으면 돌아갈 곳을 도메인만 넘겨 검색이 사라진다(로그인 뒤 다시 눌러야 했다 — 사용자 지적).
-  // 로그인 페이지에 검색 주소 전체를 돌아갈 곳으로 준다. 검색어는 두 번 감싼다 — 한 번이면 로그인 페이지가 주소를 풀며 한글에서 오류(113903)를 낸다.
-  const auc = `https://auction.maplestory.nexon.com/buy?searchTab=condition&keyword=${encodeURIComponent(encodeURIComponent(kw))}&isExactMatch=false&page=1&limit=20&sortType=PRICE_PER_ITEM_ASC&itemCategory=ALL_CATEGORIES`
-  window.open(`https://signin.nexon.com/signin?use_game_token=false&locale=ko-KR&krpc_member_access_code=1&redirect_uri=${encodeURIComponent(auc)}`, '_blank', 'noopener')
-}
 export const SLOT_TO_CAT: Record<string, string> = {
   ...Object.fromEntries(Object.entries(CAT_TO_SLOT).map(([c, s]) => [s, c])),
   nameTag: 'chatring', chatBalloon: 'chatring', // 명찰 · 말풍선 아이템은 한 탭에서 고른다

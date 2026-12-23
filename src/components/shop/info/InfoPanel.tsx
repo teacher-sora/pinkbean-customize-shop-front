@@ -7,7 +7,8 @@ import CountChip from '../frame/CountChip'
 import { CatTabsM, StickyBarM } from '../nav/BottomNav'
 import { useListMinHeight } from '../list/ListArea'
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_EQUIP, DEFAULT_TONE, DOT_MOVER_IDS, EQUIP_SLOTS, isDyeableSkin, skinDyeFamily, auctionable, openAuction } from '@/lib/shopData'
+import { DEFAULT_EQUIP, DEFAULT_TONE, DOT_MOVER_IDS, EQUIP_SLOTS, isDyeableSkin, skinDyeFamily } from '@/lib/shopData'
+import { auctionable, openAuction, useAuctionWords } from '@/lib/auction'
 import { useShop } from '../ShopContext'
 import { CONFIRM_ATTR, confirmTwice } from '@/lib/confirmTwice'
 import { IconDrop, IconEye, IconShareImage, IconTab, IconShopBag, IconTrashSolid } from '../ui/Icons'
@@ -18,6 +19,7 @@ import ui from '../ui/ui.module.css'
 
 export default function InfoPanel({ mobile }: { mobile: boolean }) {
   const s = useShop()
+  useAuctionWords()
   const narrow = s.listNarrow
   const toneName = useToneName()
   const skinItem = useSkinItem()
@@ -99,8 +101,8 @@ export default function InfoPanel({ mobile }: { mobile: boolean }) {
             {/* 경매장 시세(새 탭) — 휴지통 옆에 같은 모양으로. PC 는 칩에 마우스를 올렸을 때만, 모바일은 늘 보인다 */}
             {r.on && r.item && auctionable(r.item) && (
               <span role="button" tabIndex={0} title={`${r.item.name} 경매장 시세 보기(새 탭)`} aria-label="경매장 시세"
-                onClick={(e) => { e.stopPropagation(); openAuction(r.item!.name!) }}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openAuction(r.item!.name!) } }}
+                onClick={(e) => { e.stopPropagation(); openAuction(r.item!) }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openAuction(r.item!) } }}
                 className={styles.auc}>
                 <IconShopBag size={13} />
               </span>

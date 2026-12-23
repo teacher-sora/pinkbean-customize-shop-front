@@ -9,7 +9,8 @@
 // 시트는 내용 높이만큼이라 위의 미리보기가 보인다. PC 카드는 hover 막대다(ItemCard CardMore).
 import clsx from 'clsx'
 import type { ListItem } from '@/lib/core/data'
-import { DOT_MOVER_IDS, auctionable, isDyeableSkin, openAuction } from '@/lib/shopData'
+import { DOT_MOVER_IDS, isDyeableSkin } from '@/lib/shopData'
+import { auctionable, openAuction, useAuctionWords } from '@/lib/auction'
 import { COMBO_SKIP, useLookCount } from '@/lib/looks'
 import { useShop } from '../ShopContext'
 import { IconShopBag, IconBookmark, IconCat, IconCheck, IconChevronRight, IconDot, IconDrop, IconMore, IconTab } from '../ui/Icons'
@@ -20,6 +21,7 @@ import styles from './list.module.css'
 export function ItemNameRow({ item, name }: { item: ListItem; name: string }) {
   const s = useShop()
   useSetTable()
+  useAuctionWords() // 시트를 열기 전에 검색어 표를 받아 둔다(헤어 · 성형의 [경매장 시세] 줄이 열린 뒤에 끼어들지 않게)
   const set = !!setEntryOf(item)
   const open = (e: React.MouseEvent) => { e.stopPropagation(); if (s.consumeSwipeClick()) return; s.openItemSheet(item) }
   return (
@@ -34,6 +36,7 @@ export function ItemNameRow({ item, name }: { item: ListItem; name: string }) {
 export function ItemSheetBody({ item }: { item: ListItem }) {
   const s = useShop()
   useSetTable()
+  useAuctionWords()
   const looks = useLookCount(item.id)
   const set = setEntryOf(item)
   const pinned = s.isBookmarked(item.id)
@@ -54,7 +57,7 @@ export function ItemSheetBody({ item }: { item: ListItem }) {
       {row('bm', <IconBookmark filled={pinned} />, '북마크', () => s.toggleBookmark(item), { on: pinned })}
       {looks > 0 && !COMBO_SKIP.has(item.slot) && row('combo', <IconTab id="codi" size={18} />, '코디 룩북', () => { s.closeSurface(); s.openCombo(item) }, { go: true, val: `${looks.toLocaleString()}벌` })}
       {set && row('set', <IconCat id="all" size={15} />, '세트', () => s.openItemPart('set', item), { go: true, val: `${set.members.length}개` })}
-      {auctionable(item) && row('auc', <IconShopBag size={18} />, '경매장 시세', () => openAuction(item.name!), { go: true })}
+      {auctionable(item) && row('auc', <IconShopBag size={18} />, '경매장 시세', () => openAuction(item), { go: true })}
     </div>
   )
 }

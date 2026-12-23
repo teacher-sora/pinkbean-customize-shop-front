@@ -356,6 +356,16 @@ export function loadSetMembers(): Promise<SetMembers> {
   }
   return setMembersPromise
 }
+// 경매장 검색어 표(parser scripts/auction-build.py → CDN catalog/auction.json) = { v: 1, kw: { 아이템 id: 검색어 } } — lib/auction 이 쓴다.
+// 아이템 이름과 다른 것만 있다(교환권 · 세트 교환권 · 헤어 · 성형 쿠폰). 실패하면 빈 표(아이템 이름으로 찾는다)
+let auctionPromise: Promise<Record<string, string>> | null = null
+export function loadAuctionWords(): Promise<Record<string, string>> {
+  if (!auctionPromise) {
+    auctionPromise = fetch(url('catalog/auction.json'), FRESH).then((r) => (r.ok ? r.json() : {})).then((d: { kw?: Record<string, string> }) => d.kw ?? {})
+      .catch(() => { auctionPromise = null; return {} }) // 실패는 기억하지 않는다
+  }
+  return auctionPromise
+}
 // 이 아이템이 든 세트(없으면 null). 헤어는 끝자리, 성형은 백의 자리가 색이라 8색 id 를 모두 본다
 export function setOf(t: SetMembers, it: { id: string; slot: string }): SetEntry | null {
   const hit = t.by.get(it.id)
