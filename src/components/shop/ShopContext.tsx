@@ -56,7 +56,7 @@ export type GenderFilter = 'all' | 'f' | 'm'
 const isMixSlot = (slot: string) => slot === 'hair' || slot === 'face'
 // 여러 부위를 합친 목록 필터(전체·신규·즐겨찾기) — 활성 슬롯이 없어 아이템 자신의 슬롯으로 판단한다.
 export const isMultiCat = (cat: string) => cat === 'all' || cat === 'new' || cat === 'fav'
-// 부위 순서로 줄 선 목록에서 세트를 부위 안에서만 모은다('전체' 기본순 — 부위를 넘어 모으면 D.Va 세트의 얼굴 · 라이딩까지 헤어 사이로 끌려왔다).
+// 부위 순서로 줄 선 목록에서 세트를 부위 안에서만 모은다(부위순 — 부위를 넘어 모으면 D.Va 세트의 얼굴 · 라이딩까지 헤어 사이로 끌려왔다).
 // 명찰 · 말풍선처럼 순위가 같은 부위는 한 칸이다
 const groupWithinSlots = (list: ListItem[], rank: Map<string, number>): ListItem[] => {
   const out: ListItem[] = []
@@ -307,7 +307,7 @@ export interface ShopCtx {
   listZoom: ListZoom; setListZoom: Dispatch<ListZoom>
   bgSel: string // 지금 프리셋의 미리보기 배경(snapshot().bg 와 같은 값)
   listDir: ListDir; setListDir: Dispatch<ListDir> // 목록을 넘기는 방향(가로 · 세로) — 기본 가로
-  listSort: ListSort; setListSort: (v: ListSort) => void // 코디 탭 목록의 정렬(기본순 · 인기순 · 최신순 — shopData.sortItems). 늘 유지
+  listSort: ListSort; setListSort: (v: ListSort) => void // 코디 탭 목록의 정렬(부위순 · 인기순 · 최신순 — shopData.sortItems). 늘 유지
   presetDir: ListDir | null; setPresetDir: (d: ListDir) => void // 프리셋 탭의 방향(null = 고르기 전 — PC 세로 · 모바일 가로)
   bindVp: (el: HTMLDivElement | null) => void
   bindTrack: (el: HTMLDivElement | null) => void // 스와이프 중 손가락 따라가기(DOM 직접 갱신)
@@ -743,7 +743,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // '전체' = 모든 부위를 부위 줄 순서(catBar — 사용자가 바꾼 순서)로 이어붙인 뒤 같은 세트끼리 모은 하나의 리스트(lib/setOrder).
   // 부위 순서가 바뀌면 다시 만든다. 즐겨찾기 · 신규는 이 순서에서 거른다
   const allList = useMemo(() => groupSets(catBar.flatMap((c) => (c.id === 'skin' ? skinList : lists[CAT_TO_SLOT[c.id]] || []))), [lists, skinList, catBar])
-  // '전체' 기본순의 부위 순서(부위 줄 순서, slot → 순위). 명찰/말풍선 칸은 두 slot 이 같은 순위
+  // 부위순의 부위 순서(부위 줄 순서, slot → 순위). 명찰/말풍선 칸은 두 slot 이 같은 순위
   const allSlots = useMemo(() => new Map(catBar.flatMap((c, i) => (c.id === CHAT_TAB ? ['nameTag', 'chatBalloon'] : [CAT_TO_SLOT[c.id] ?? c.id]).map((s) => [s, i] as const))), [catBar])
   const listForCat = useCallback((cat: string): ListItem[] => {
     if (cat === 'skin') return skinList
@@ -782,7 +782,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [kindFilter, setKindFilter] = useState('all')
   const byKind = useCallback((list: ListItem[], kf: string) => filterKind(list, kf), [])
 
-  // 정렬에 쓰는 표 — 고를 때 처음 한 번 받는다(인기순 = 코디 룩북 색인의 코디 수, 기본순 · 최신순 = 지난 시즌 신규 catalog/released.json, 15KB — 기본순이 첫 화면이라 신규 목록과 함께 받는다)
+  // 정렬에 쓰는 표 — 고를 때 처음 한 번 받는다(인기순 = 코디 룩북 색인의 코디 수, 부위순 · 최신순 = 지난 시즌 신규 catalog/released.json, 15KB — 부위순이 첫 화면이라 신규 목록과 함께 받는다)
   const [sortData, setSortData] = useState<{ counts?: Record<string, number>; released?: Map<string, number> }>({})
   useEffect(() => {
     if (listSort === 'popular' && !sortData.counts) loadLookCounts().then((counts) => setSortData((d) => ({ ...d, counts }))).catch(() => {})
@@ -792,14 +792,18 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   // 이름 검색: 공백 무시 + 한/영 자판 무관(lib/nameSearch). 입력은 즉시, 필터·리스트 갱신은 지연값으로(타이핑 끊김 방지).
   const deferredSearch = useDeferredValue(search)
   const activeList = useMemo(() => {
-    // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서). 기본순 · 최신순은 아이템마다 라벨 · 시즌 · 부위 · id 로 줄을 세워 세트가 흩어지므로 다시 세트끼리 모은다
+    // 정렬 뒤 이름 검색(같은 맞춤끼리는 정렬 순서). 부위순 · 최신순은 아이템마다 라벨 · 시즌 · 부위 · id 로 줄을 세워 세트가 흩어지므로 다시 세트끼리 모은다
     // (세트는 그 세트의 가장 앞 아이템 자리에 — 세트끼리 묶어 보이는 규칙, lib/setOrder).
-    // '전체' 기본순은 부위 줄 순서(헤어 ~ 라이딩)가 먼저, 그 부위 안에서 라벨 칸 · 최신순(사용자 지시). '즐겨찾기' 기본순은 최근 등록 순 그대로(정렬 · 세트 모음 없음)
+    // 부위순(base)은 여러 부위를 묶은 탭(전체 · 신규 · 즐겨찾기)에서 부위 줄 순서(사용자가 정한 카테고리 순서)가 먼저다(사용자 지시 — 즐겨찾기가 부위끼리 모이지 않아 찾기 힘들다는 문의).
+    // 전체 · 신규는 그 부위 안에서 라벨 칸 · 최신순, 즐겨찾기는 그 부위 안에서 최근 등록 순(세트 모음 없음)
     const favBase = activeCat === 'fav' && listSort === 'base'
+    const slotBase = isMultiCat(activeCat) && listSort === 'base'
     const filtered = byKind(byGender(activeListFull, genderFilter), kindFilter)
-    const sorted = favBase ? filtered : sortItems(filtered, listSort, { ...sortData, newIds, slotRank: activeCat === 'all' ? allSlots : undefined })
-    // '전체' 기본순은 세트도 부위 안에서만 모은다(부위 순서가 먼저 — 사용자 지시)
-    const grouped = listSort === 'popular' || favBase ? sorted : activeCat === 'all' && listSort === 'base' ? groupWithinSlots(sorted, allSlots) : groupSets(sorted)
+    const sorted = favBase
+      ? filtered.map((it, i) => [it, allSlots.get(it.slot) ?? Infinity, i] as const).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0])
+      : sortItems(filtered, listSort, { ...sortData, newIds, slotRank: slotBase ? allSlots : undefined })
+    // 부위순은 세트도 부위 안에서만 모은다(부위 순서가 먼저 — 사용자 지시)
+    const grouped = listSort === 'popular' || favBase ? sorted : slotBase ? groupWithinSlots(sorted, allSlots) : groupSets(sorted)
     // 한 부위 탭(소울 · 모자 · 한벌옷 …)은 신규가 몇 개 안 되어 늘 맨 앞에 둔다(사용자 지시). 신규가 든 세트의 같은 부위 구성원도 함께 앞으로 — 세트가 갈리지 않게.
     // 순서는 그대로 둔 채 앞뒤로만 나눈다. '전체' · '신규' · '즐겨찾기' 는 그대로
     const newGrp = isMultiCat(activeCat) ? null : new Set(grouped.flatMap((it) => (newIds.has(it.id) && it.setGroup != null ? [it.setGroup] : [])))
