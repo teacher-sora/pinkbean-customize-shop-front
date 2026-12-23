@@ -46,8 +46,9 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [시세 / 북마크 | 염색] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
   // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
   const kindBadge = !item.label && item.kind ? item.kind : null
+  // 캐시샵 탭은 값 칩에 같은 동전이 있어 캐시 동전은 붙이지 않는다(라벨은 그대로)
   const badgeKind: 'master' | 'special' | 'cash' | null =
-    item.label ? item.label : (!kindBadge && item.isCash && !NO_CASH_BADGE.has(item.slot)) ? 'cash' : null
+    item.label ? item.label : (!kindBadge && item.isCash && !price && !NO_CASH_BADGE.has(item.slot)) ? 'cash' : null
 
   const equip = () => { if (s.consumeSwipeClick()) return; s.equipFromCat(cat, item) }
   // 누르는 순간(클릭보다 먼저) 착용에 필요한 메타·스프라이트를 받기 시작 → 착용 반영 대기 단축.
