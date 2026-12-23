@@ -107,7 +107,7 @@ export interface ListItem {
   labelGen?: number           // 마라벨 · 스라벨의 기수(loadLabels 의 gen) — 이름 검색 '마라벨1기' · '스라벨161' 이 본다(lib/nameSearch labelQuery)
   kind?: 'collab' | 'boutique' // 콜라보(원본 collabo 표시) · 부티크(loadLabels) — 필터와 카드 왼쪽 아래 표시가 본다. 라벨이 있으면 붙지 않는다(라벨 → 콜라보 → 부티크)
   kindName?: string           // 콜라보면 IP('블루 아카이브' — 이름표가 있을 때만), 부티크면 상자 이름('펌킨 캔디 팟') — 이름 검색이 함께 본다
-  sale?: SaleCoupon[]         // 헤어 · 성형: 지금 캐시샵에서 이 색 묶음을 고를 수 있는 쿠폰(loadBeautySale) — 카드 왼쪽 아래 표식과 필터 '판매'가 본다
+  sale?: SaleCoupon[]         // 헤어 · 성형: 지금 캐시샵에서 이 색 묶음을 고를 수 있는 쿠폰(loadBeautySale) — 카드 왼쪽 아래 표식과 필터 '판매중'이 본다
 }
 
 export interface SlotSummary {

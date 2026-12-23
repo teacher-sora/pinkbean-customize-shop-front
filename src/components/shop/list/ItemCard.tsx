@@ -36,8 +36,8 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
   // 모바일 카드에서 누르는 곳은 그림 · 이름 줄 · 즐겨찾기 띠지뿐이다(사용자 지시 — 기능이 늘며 작은 단추가 한 카드에 몰려 손가락으로 정확히 누르기 어려웠다):
   // 그림 = 입기, 아래 이름 줄 전체 = 아이템 시트(list/ItemSheet — 염색 · 북마크 · 코디 룩북 · 세트가 한 줄에 하나씩 큰 단추).
   // 북마크 띠지는 켜져 있을 때만 보이는 표시다(누르지 않는다). PC · 절반 · 태블릿 카드는 hover 막대(할 일이 셋이면 [시세 / 북마크 | 염색] 묶음, 아래 CardMore) · '코디 N' 칩 · 세트 띠지
-  // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 판매 중 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
-  // 판매 중 = 지금 캐시샵 쿠폰으로 고를 수 있는 헤어 · 성형(core/data loadBeautySale — 헤어 · 성형은 캐시 동전이 없어 그 자리를 쓴다). 쿠폰 이름 · 값은 title
+  // 왼쪽 아래 표시 하나: 마라벨 · 스라벨 → 콜라보 · 부티크 → 판매중 → 캐시 동전(사용자 지시 — 넷은 한 아이템에 하나만 붙고, 캐시는 모두와 겹친다)
+  // 판매중 = 지금 캐시샵 쿠폰으로 고를 수 있는 헤어 · 성형(core/data loadBeautySale — 헤어 · 성형은 캐시 동전이 없어 그 자리를 쓴다). 쿠폰 이름 · 값은 title
   const kindBadge = !item.label && item.kind ? item.kind : null
   const sale = !item.label && !kindBadge && item.sale ? item.sale : null
   const badgeKind: 'master' | 'special' | 'cash' | null =
@@ -99,7 +99,7 @@ export default function ItemCard({ item, cat, mode, ctx, mobile }: {
             </span>
           )}
           {sale && (
-            <span role="img" aria-label="판매 중" title={['캐시샵 판매 중', ...sale.map((c) => `${c.name} ${c.price.toLocaleString()}캐시`)].join('\n')} className={styles.kindBadge}>
+            <span role="img" aria-label="판매중" title={['캐시샵 판매중', ...sale.map((c) => `${c.name} ${c.price.toLocaleString()}캐시`)].join('\n')} className={styles.kindBadge}>
               <IconBadgeSale />
             </span>
           )}
