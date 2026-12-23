@@ -39,7 +39,7 @@ export const GENDERS: SegOpt<GenderFilter>[] = [
   { v: 'm', l: '남', t: '남자 캐릭터가 입을 수 있는 것' },
 ]
 // 넘기는 방향 — 기본 가로. 세로여도 PC · 절반 · 태블릿은 한 쪽씩 넘기고, 모바일은 목록 안에서 세로로 스크롤한다(넘기는 방향만 바뀐다).
-// 정렬(코디 탭 목록 — shopData.sortItems). 부위순 = 전체 · 신규 · 즐겨찾기는 부위 줄 순서 먼저, 그 안(한 부위 탭은 목록 전체)은 마라벨 → 스라벨 → 캐시 → 일반(칸 안은 최신순), 인기순 = 실제 유저 코디가 많은 순, 최신순 = 신규 → 지난 시즌 신규 → id 큰 순
+// 정렬(코디 탭 목록 — shopData.sortItems, AI 코디 검색도 같은 칸). 부위순 = 전체 · 신규 · 즐겨찾기는 부위 줄 순서 먼저, 그 안(한 부위 탭은 목록 전체)은 마라벨 → 스라벨 → 캐시 → 일반(칸 안은 최신순), 인기순 = 실제 유저 코디가 많은 순, 최신순 = 신규 → 지난 시즌 신규 → id 큰 순
 const SORTS: SegOpt<ListSort>[] = [
   { v: 'base', l: '부위순', t: '카테고리 부위 순서대로, 부위 안은 마라벨, 스라벨, 캐시 순' },
   { v: 'popular', l: '인기순', t: '실제 유저 코디에 많이 쓰인 순서' },
@@ -343,10 +343,12 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
       sub: { title: '카드 캐릭터 크기', opts: thumbs.mode === 'sprite' ? ZOOMS.map((z) => ({ ...z, disabled: true, disabledTitle: '마네킹, 내 캐릭터 보기에서 쓸 수 있어요' })) : ZOOMS, value: s.listZoom, onPick: s.setListZoom } },
     { label: '성별', title: '성별', opts: GENDERS, value: s.genderFilter, onPick: s.setGenderFilter },
     { label: '방향', title: '넘기는 방향', opts: DIRS, value: s.listDir, onPick: s.setListDir },
-    ...(isAi ? [] : [{ label: '정렬', title: '목록 순서', opts: SORTS, value: s.listSort, onPick: s.setListSort }]), // AI 코디 검색은 검색 순서 그대로
+    { label: '정렬', title: '목록 순서', opts: SORTS, value: s.listSort, onPick: s.setListSort }, // AI 코디 검색도 같은 칸(부위순은 부위 안을 검색 순서 그대로 — ShopContext searchResultsView)
     { label: '필터', title: '아이템 거르기', opts: KIND_OPTS, rows: ITEM_KIND_ROWS, value: s.kindFilter, onPick: s.setKindFilter, set: s.kindFilter !== 'all' },
   ]
   const runAi = (q?: string) => { const t = (q ?? s.aiQ).trim(); if (!t) return; if (q !== undefined) s.setAiQ(q); s.runSearch(t) }
+  // 칸 안 검색 버튼(사용자 지시: 코디 탭에도). AI 코디 검색은 이 버튼이나 엔터로 찾고, 코디 탭은 적는 대로 이미 걸러져 있어 입력을 마친다(휴대폰 키패드가 내려간다)
+  const go = isAi ? () => runAi() : () => { const a = document.activeElement; if (a instanceof HTMLInputElement) a.blur() }
 
   const pageChip = (
     <PageChip mobile={mobile} narrow={narrow} count={`${list.length.toLocaleString()}개`} countTitle="이 부위, 조건의 아이템 수" cur={s.curIdx} pageCount={s.pageCount} onStep={s.step}
@@ -369,7 +371,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
     <div className={styles.controlsM}>
       <FilterM mobile guide="listdir" groups={filterGroups} />
       {pageChip}
-      <SearchBox mobile go={isAi ? () => runAi() : undefined}>{searchInput}</SearchBox>
+      <SearchBox mobile go={go}>{searchInput}</SearchBox>
     </div>
   ) : (
     <div className={styles.header}>
@@ -377,7 +379,7 @@ function ListFrame({ mobile, thumbs, isAi, list, loading, emptyTitle, emptyHint 
       <FilterM mobile={false} guide="listdir" groups={filterGroups} />
       <div className={styles.groupB}>
         {pageChip}
-        <SearchBox mobile={false} narrow={narrow} go={isAi ? () => runAi() : undefined}>{searchInput}</SearchBox>
+        <SearchBox mobile={false} narrow={narrow} go={go}>{searchInput}</SearchBox>
       </div>
     </div>
   )

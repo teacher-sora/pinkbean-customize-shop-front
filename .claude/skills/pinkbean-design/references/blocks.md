@@ -31,7 +31,7 @@
 | 패널 틀(면 · 머리 · 가로줄 · 아래 안내 줄) | `frame/panel.module.css` — 각 패널 모듈이 `composes` 로 받고 다른 값만 덧붙인다 |
 | 쪽 칩 `[N개 \| ‹ 번호 / 총수 ›]` | `frame/PageChip.tsx` — 목록 · 광장(`tight`) · 코디 룩북(`idle`) · 도움 및 건의함(`num`) |
 | 작업 칩 `[라벨 n / 총수]` | `frame/CountChip.tsx` — 프리셋 · 착용(`digits` 3 · 2) |
-| 머리의 검색 칸(돋보기 + 입력) | `frame/SearchBox.tsx` + `searchInputClass` — 광장은 `plaza` |
+| 머리의 입력 칸(돋보기 + 입력 + 칸 안 정사각 버튼) | `frame/SearchBox.tsx` + `searchInputClass` — 코디 · AI 코디 검색 · 프리셋 불러오기(`lead={false}`, `goIcon`) · 코디 룩북 · 광장(`plaza`) |
 | 검색 칸 지우기(칸 안 오른쪽 x) | `ui/ClearField.tsx` — **검색 칸에만** 감싼다(아이템 검색, 생김새 검색, 코디 룩북 찾기, 광장 검색). placeholder 가 있어야 x 가 가려진다. 불러오기 · 채팅 · 올리기 같은 다른 입력 칸에는 쓰지 않는다(사용자 지시) |
 | 모바일 가로 쪽 넘김(스크롤 ↔ 쪽 번호) | `list/ListArea.tsx` 의 `usePagerX`(세로는 `usePagerY`) |
 | 불러오는 중 | 전역 `.pb-skel` 을 실제 칸과 같은 격자로 |
@@ -75,7 +75,7 @@
 | 숫자 증감 | `Stepper` |
 | 슬라이더 + 증감 한 줄 | `DyeRow` — 전역 `.pb-slider` `.pb-track-h/-s/-v` `.pb-dyerow` |
 | 고르기(select 대신) | `ui/Dropdown.tsx` — `row` / `rowM` / `field` / `fieldM` |
-| 입력 + 버튼을 한 테두리에 묶은 칸 | `ui/fieldbox.module.css` 의 `.box` · `.field` — `composes`(프리셋 불러오기 칸, 말 입력칸) |
+| 입력 + 버튼을 한 테두리에 묶은 칸 | `ui/fieldbox.module.css` 의 `.box` · `.field` — `composes`(말 입력칸) |
 | 머리 줄 글자 버튼의 바탕 | `ui/headbtn.module.css` 의 `.headBtn` · `.headBtnM` — 면 · 색은 자리마다 |
 | 모서리의 작은 동그라미 ✕ | `ui/xdot.module.css` 의 `.xdot` · `.lg` · `.vault` |
 | 분홍 작은 알약 · 띠지 꼴 | `ui/marks.module.css` 의 `.pinkTag` · `.ribbon` |
