@@ -31,9 +31,9 @@ const M = '위쪽의 캐릭터 화면 왼쪽 아래에 있는\n[연출 설정] �
 const P = '오른쪽의 캐릭터 화면 아래 맨 끝에 있는\n[연출 설정] 버튼을 누르고, '  // PC 연출 설정(펼침)
 const MC = '위쪽의 캐릭터 화면을 길게 누르고\n', PC_ = '오른쪽의 캐릭터 화면을 오른쪽 클릭하고\n'
 export const GUIDE: GuideEntry[] = [
-  { id: 'expr', title: '표정 바꾸기', words: '표정, 얼굴 표정, 웃는 얼굴, 윙크, 눈 감기, 화난 표정, 게슴츠레',
-    how: M + '[표정]을 고르면 바꿀 수 있어요.', go: { tab: 'preview', sheet: 'pv', pick: 'expr' },
-    pc: { how: '오른쪽의 캐릭터 화면 아래에 있는\n[표정] 버튼에서 바꿀 수 있어요.', go: { tab: 'preview', spot: 'expr', click: true } } },
+  { id: 'expr', title: '표정 바꾸기', words: '표정, 얼굴 표정, 성형 표정, 마네킹 표정, 웃는 얼굴, 윙크, 눈 감기, 화난 표정, 게슴츠레',
+    how: M + '[표정]을 고르면 바꿀 수 있어요.\n목록의 성형 카드도 마네킹, 내 캐릭터 모두 그 표정으로 보여요.', go: { tab: 'preview', sheet: 'pv', pick: 'expr' },
+    pc: { how: '오른쪽의 캐릭터 화면 아래에 있는\n[표정] 버튼에서 바꿀 수 있어요.\n목록의 성형 카드도 마네킹, 내 캐릭터 모두 그 표정으로 보여요.', go: { tab: 'preview', spot: 'expr', click: true } } },
   { id: 'action', title: '자세 바꾸기', words: '액션, 포즈, 자세, 동작, 걷기, 앉기, 점프, 눕기, 춤',
     how: M + '[액션]을 고르면 바꿀 수 있어요.', go: { tab: 'preview', sheet: 'pv', pick: 'action' },
     pc: { how: '오른쪽의 캐릭터 화면 아래에 있는\n[액션] 버튼에서 바꿀 수 있어요.', go: { tab: 'preview', spot: 'action', click: true } } },

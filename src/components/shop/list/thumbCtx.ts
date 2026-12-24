@@ -68,7 +68,7 @@ export function useCodiThumbs(list: ListItem[]): ThumbApi {
   const animaRaces = useAnimaRaces()
   const activeSlotForExpr = mixedCat ? null : CAT_TO_SLOT[s.activeCat]
   // 배경(내 착용)에 구워질 표정. 활성 슬롯의 아이템은 배경에서 빠지므로(후보로 대체됨) 여기서도 제외한다.
-  // '내 캐릭터'는 연출 설정 표정(pv.expr)을 따라간다(표정 얼굴장식이 있으면 그게 우선). '마네킹'은 THUMB_VIEW 'default'.
+  // '내 캐릭터'는 연출 설정 표정(pv.expr)을 따라간다(표정 얼굴장식이 있으면 그게 우선). '마네킹' 배경은 THUMB_VIEW 'default'(성형 카드는 ItemCard 가 연출 설정 표정을 따로 넘긴다).
   const ctxExpr = fixedExpr(
     mode === 'mymodel'
       ? Object.entries(s.equipped).filter(([sl]) => sl !== activeSlotForExpr && !s.hidden[sl]).map(([, it]) => it)
